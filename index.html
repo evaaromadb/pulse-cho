@@ -1406,6 +1406,7 @@
                 <th class="py-2.5 px-3 text-right">Total</th>
                 <th class="py-2.5 px-3 text-right">Closed</th>
                 <th class="py-2.5 px-3 text-right">Open / InProg</th>
+                <th class="py-2.5 px-3 text-right">Open Out SLA</th>
                 <th class="py-2.5 px-3 text-right">Closed In SLA</th>
                 <th class="py-2.5 px-3 text-right">SL% (+MoM)</th>
                 <th class="py-2.5 px-3 text-right">Kebutuhan Tiket SL</th>
@@ -4586,6 +4587,9 @@
               <button data-unit="${escapeHtmlAttr(u.unit)}" data-filter="OPEN" onclick="openUnitModalFromEl(this)" class="px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 cursor-pointer">${m.open}</button>
             </td>
             <td class="py-2.5 px-3 text-right font-mono font-bold">
+              <button data-unit="${escapeHtmlAttr(u.unit)}" data-filter="OPEN_OSL" onclick="openUnitModalFromEl(this)" class="px-2 py-0.5 rounded bg-red-500/15 hover:bg-red-500/25 text-red-300 cursor-pointer">${m.openOutSla}</button>
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold">
               <button data-unit="${escapeHtmlAttr(u.unit)}" data-filter="CLOSED_ISL" onclick="openUnitModalFromEl(this)" class="px-2 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 cursor-pointer">${m.closedInSla}</button>
             </td>
             <td class="py-2.5 px-3 text-right font-mono">
@@ -4617,6 +4621,7 @@
           <td class="py-2.5 px-3 text-right font-mono">${tot.total}</td>
           <td class="py-2.5 px-3 text-right font-mono text-emerald-300">${tot.closed}</td>
           <td class="py-2.5 px-3 text-right font-mono text-amber-300">${tot.open}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-red-300">${tot.openOutSla}</td>
           <td class="py-2.5 px-3 text-right font-mono text-sky-300">${tot.closedInSla}</td>
           <td class="py-2.5 px-3 text-right font-mono ${tot.slPct >= TARGET_SL ? 'text-emerald-400' : 'text-red-400'}">
             ${tot.slPct.toFixed(2)}% <span class="block text-[10px] font-normal">${totMom.slDiff >= 0 ? '▲ +' : '▼ '}${totMom.slDiff.toFixed(2)}% MoM</span>
@@ -5536,6 +5541,7 @@
         if (t.UNIT_NAME !== unit) return false;
         if (filter === 'CLOSED') return t.IS_CLOSED;
         if (filter === 'OPEN') return !t.IS_CLOSED;
+        if (filter === 'OPEN_OSL') return !t.IS_CLOSED && t.IS_OUT_SLA;
         if (filter === 'CLOSED_ISL') return t.IS_CLOSED && !t.IS_OUT_SLA;
         return true;
       });
