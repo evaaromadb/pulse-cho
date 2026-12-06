@@ -1530,12 +1530,16 @@
               <button id="ana-ch-ECARE" onclick="setAnalysisChannelFilter('ECARE')" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer">E-CARE</button>
               <button id="ana-ch-CC" onclick="setAnalysisChannelFilter('CC')" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer">CC</button>
             </div>
-            <select id="ana-sla-filter" onchange="renderCaseAnalysisSection()"
-              class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-semibold text-slate-200 focus:outline-none focus:border-orange-500 cursor-pointer">
-              <option value="ALL">All SLA</option>
-              <option value="OSL">Out SLA</option>
-              <option value="ISL">In SLA</option>
-            </select>
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-950 border border-slate-700 text-[11px]">
+              <button id="ana-st-ALL" onclick="setAnalysisStatusFilter('ALL')" class="px-2.5 py-1 rounded-md font-bold bg-slate-700 text-white cursor-pointer">All Status</button>
+              <button id="ana-st-OPEN" onclick="setAnalysisStatusFilter('OPEN')" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer">Open / Aktif</button>
+              <button id="ana-st-CLOSED" onclick="setAnalysisStatusFilter('CLOSED')" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer">Closed</button>
+            </div>
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-950 border border-slate-700 text-[11px]">
+              <button id="ana-sla-ALL" onclick="setAnalysisSlaFilter('ALL')" class="px-2.5 py-1 rounded-md font-bold bg-slate-700 text-white cursor-pointer">All SLA</button>
+              <button id="ana-sla-ISL" onclick="setAnalysisSlaFilter('ISL')" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer">In SLA</button>
+              <button id="ana-sla-OSL" onclick="setAnalysisSlaFilter('OSL')" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer">Out SLA</button>
+            </div>
           </div>
         </div>
 
@@ -3046,6 +3050,8 @@
     let priorityChannelFilter = 'ALL';
     let analysisSiteFilter = 'ALL';
     let analysisChannelFilter = 'ALL';
+    let analysisStatusFilter = 'ALL';
+    let analysisSlaFilter = 'ALL';
     let currentAnalysisMatches = [];
     let kipSiteFilter = 'ALL';
     let kipChannelFilter = 'ALL';
@@ -4292,6 +4298,32 @@
       renderCaseAnalysisSection();
     };
 
+    // Slicer Status (All / Open-Aktif / Closed). Klik ulang slicer aktif = reset ke All.
+    window.setAnalysisStatusFilter = function setAnalysisStatusFilter(status) {
+      analysisStatusFilter = (status !== 'ALL' && analysisStatusFilter === status) ? 'ALL' : status;
+      ['ALL', 'OPEN', 'CLOSED'].forEach(s => {
+        const btn = document.getElementById(`ana-st-${s}`);
+        if (!btn) return;
+        btn.className = s === analysisStatusFilter
+          ? 'px-2.5 py-1 rounded-md font-bold bg-amber-500 text-white cursor-pointer'
+          : 'px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer';
+      });
+      renderCaseAnalysisSection();
+    };
+
+    // Slicer SLA (All / In SLA / Out SLA). Klik ulang slicer aktif = reset ke All.
+    window.setAnalysisSlaFilter = function setAnalysisSlaFilter(sla) {
+      analysisSlaFilter = (sla !== 'ALL' && analysisSlaFilter === sla) ? 'ALL' : sla;
+      ['ALL', 'ISL', 'OSL'].forEach(s => {
+        const btn = document.getElementById(`ana-sla-${s}`);
+        if (!btn) return;
+        btn.className = s === analysisSlaFilter
+          ? 'px-2.5 py-1 rounded-md font-bold bg-sky-600 text-white cursor-pointer'
+          : 'px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer';
+      });
+      renderCaseAnalysisSection();
+    };
+
     window.applyQuickAnalysisKeyword = function applyQuickAnalysisKeyword(kw) {
       const inp = document.getElementById('case-analysis-search');
       if (inp) inp.value = kw;
@@ -4696,11 +4728,14 @@
       const kw = (document.getElementById('case-analysis-search')?.value || '').trim().toLowerCase();
       const caseIdQuery = (document.getElementById('case-analysis-caseid')?.value || '').trim().toLowerCase();
       const fieldMode = document.getElementById('case-analysis-field')?.value || 'BOTH';
-      const slaFilter = document.getElementById('ana-sla-filter')?.value || 'ALL';
+      const slaFilter = analysisSlaFilter;
+      const statusFilter = analysisStatusFilter;
 
       currentAnalysisMatches = filteredTickets.filter(t => {
         if (analysisSiteFilter !== 'ALL' && t.SITE !== analysisSiteFilter) return false;
         if (analysisChannelFilter !== 'ALL' && t.CHANNEL !== analysisChannelFilter) return false;
+        if (statusFilter === 'OPEN' && t.IS_CLOSED) return false;
+        if (statusFilter === 'CLOSED' && !t.IS_CLOSED) return false;
         if (slaFilter === 'ISL' && t.IS_OUT_SLA) return false;
         if (slaFilter === 'OSL' && !t.IS_OUT_SLA) return false;
 
@@ -4731,22 +4766,26 @@
             <div class="text-[10px] text-slate-400">Total Match</div>
             <div class="text-base font-extrabold font-mono text-white">${m.total}</div>
           </div>
-          <div class="rounded-xl bg-slate-950/75 border border-red-500/40 p-2.5">
+          <button type="button" onclick="setAnalysisSlaFilter('OSL')" title="Klik untuk filter Out SLA"
+            class="text-left rounded-xl bg-slate-950/75 border p-2.5 cursor-pointer transition ${slaFilter === 'OSL' ? 'border-red-400 ring-2 ring-red-400/70' : 'border-red-500/40 hover:border-red-400'}">
             <div class="text-[10px] text-slate-400">Total Out SLA</div>
             <div class="text-base font-extrabold font-mono text-red-300">${outSlaTotal}</div>
-          </div>
-          <div class="rounded-xl bg-slate-950/75 border border-sky-500/40 p-2.5">
+          </button>
+          <button type="button" onclick="setAnalysisSlaFilter('ISL')" title="Klik untuk filter In SLA"
+            class="text-left rounded-xl bg-slate-950/75 border p-2.5 cursor-pointer transition ${slaFilter === 'ISL' ? 'border-sky-400 ring-2 ring-sky-400/70' : 'border-sky-500/40 hover:border-sky-400'}">
             <div class="text-[10px] text-slate-400">Total In SLA</div>
             <div class="text-base font-extrabold font-mono text-sky-300">${inSlaTotal}</div>
-          </div>
-          <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-2.5">
+          </button>
+          <button type="button" onclick="setAnalysisStatusFilter('CLOSED')" title="Klik untuk filter Closed"
+            class="text-left rounded-xl bg-slate-950/75 border p-2.5 cursor-pointer transition ${statusFilter === 'CLOSED' ? 'border-emerald-400 ring-2 ring-emerald-400/70' : 'border-slate-800 hover:border-emerald-400'}">
             <div class="text-[10px] text-slate-400">Closed</div>
             <div class="text-base font-extrabold font-mono text-emerald-300">${m.closed}</div>
-          </div>
-          <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-2.5">
+          </button>
+          <button type="button" onclick="setAnalysisStatusFilter('OPEN')" title="Klik untuk filter Open / Aktif"
+            class="text-left rounded-xl bg-slate-950/75 border p-2.5 cursor-pointer transition ${statusFilter === 'OPEN' ? 'border-amber-400 ring-2 ring-amber-400/70' : 'border-slate-800 hover:border-amber-400'}">
             <div class="text-[10px] text-slate-400">Open / Aktif</div>
             <div class="text-base font-extrabold font-mono text-amber-300">${m.open}</div>
-          </div>
+          </button>
           <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-2.5">
             <div class="text-[10px] text-slate-400">SL% Match</div>
             <div class="text-base font-extrabold font-mono ${m.slPct >= TARGET_SL ? 'text-emerald-400' : 'text-red-400'}">${m.slPct.toFixed(2)}%</div>
