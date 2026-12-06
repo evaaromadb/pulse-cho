@@ -1845,6 +1845,10 @@
             class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
             Copy All ID
           </button>
+          <button onclick="copyAllModalDetail()"
+            class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+            Copy All Detail
+          </button>
           <button onclick="closeDrilldownModal()"
             class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
             Tutup ✕
@@ -2455,6 +2459,7 @@
     let allValid2MonthTickets = [];
     let filteredTickets = [];
     let currentModalTickets = [];
+    let currentModalVisibleTickets = [];
 
     let filterDateStart = null;
     let filterDateEnd = null;
@@ -5375,7 +5380,10 @@
     function renderModalTableRows(list) {
       const tbody = document.getElementById('modal-tickets-tbody');
       if (!tbody) return;
-      if (list.length === 0) {
+      // Daftar yang benar-benar tampil (mengikuti filter pencarian di modal).
+      const visible = Array.isArray(list) ? list.slice(0, 300) : [];
+      currentModalVisibleTickets = visible;
+      if (visible.length === 0) {
         tbody.innerHTML = `<div class="col-span-full py-6 text-center text-slate-400">Tidak ada tiket untuk ditampilkan.</div>`;
         return;
       }
@@ -5386,7 +5394,7 @@
           <div class="text-[10px] text-slate-400">${label}</div>
           <div class="text-[11px] text-slate-200 break-words ${valueClass}">${valueHtml}</div>
         </div>`;
-      tbody.innerHTML = list.slice(0, 300).map(t => {
+      tbody.innerHTML = visible.map((t, idx) => {
         const prioMeta = PRIORITY_META.find(p => p.level === t.PRIORITY_LEVEL);
         const prioBadge = t.PRIORITY_LEVEL > 0
           ? `<span class="px-1.5 py-0.5 rounded font-bold text-[10px] ${prioMeta ? prioMeta.badgeClass : 'bg-orange-500 text-white'}">P${t.PRIORITY_LEVEL}</span>`
@@ -5404,6 +5412,8 @@
               ${tierBadge}
               ${prioBadge}
               <span class="ml-auto font-mono text-[11px] text-slate-300">${t.IS_CLOSED ? `${t.TTR_HOURS.toFixed(2)}j` : formatRemainingTtr(t)}</span>
+              <button type="button" onclick="copyTicketDetail(${idx})" title="Copy seluruh parameter tiket ini"
+                class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-sky-600 text-[10px] font-bold text-slate-200 cursor-pointer">Copy</button>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-2">
               ${fieldCell('Case Create', escapeHtmlAttr(formatCaseDateTime(t.CASE_CREATION_DATETIME, 'wall')))}
@@ -5436,6 +5446,58 @@
       }
       navigator.clipboard?.writeText(ids);
       window.showToast(`${currentModalTickets.length} CASE_ID berhasil disalin ke clipboard!`, 'success');
+    };
+
+    // Susun teks detail lengkap 1 tiket, rapi & siap paste (WhatsApp/laporan).
+    // Nilai sensitif (MSISDN, CASE_NOTES) selalu ditampilkan dalam bentuk tersamarkan.
+    function buildTicketDetailText(t) {
+      const line = (label, value) => `${label.padEnd(18)}: ${value}`;
+      const prioMeta = PRIORITY_META.find(p => p.level === t.PRIORITY_LEVEL);
+      const prioText = t.PRIORITY_LEVEL > 0
+        ? `P${t.PRIORITY_LEVEL}${prioMeta ? ` — ${prioMeta.title.replace(/^Prioritas \d+:\s*/, '')}` : ''}`
+        : 'Closed';
+      const poolDisplay = t.POOL_LOOKUP ? `${t.POOL_CODE} (${t.POOL_LOOKUP.detail})` : (t.POOL_CODE || t.POOL);
+      const msisdn = (t.PII_FIELDS && t.PII_FIELDS.MSISDN) ? maskMsisdn(t.PII_FIELDS.MSISDN) : '-';
+      return [
+        line('CASE_ID', t.CASE_ID),
+        line('Status', t.CASE_STATUS || '-'),
+        line('SLA', t.SLA_STATUS || '-'),
+        line('CUSTOMER_HVC_TIER', t.CUSTOMER_HVC_TIER || '-'),
+        line('Prioritas', prioText),
+        line('Sisa TTR', t.IS_CLOSED ? `TTR ${t.TTR_HOURS.toFixed(2)}j` : formatRemainingTtr(t)),
+        line('Case Create', formatCaseDateTime(t.CASE_CREATION_DATETIME, 'wall')),
+        line('CASE_DUE_DATETIME', formatCaseDateTime(t.CASE_DUE_DATETIME, 'instant')),
+        line('CLOSE_DT', t.CLOSE_DT ? formatCaseDateTime(t.CLOSE_DT, 'wall') : '-'),
+        line('UNIT_NAME', t.UNIT_NAME || '-'),
+        line('POOL', poolDisplay || '-'),
+        line('ID Remedy', t.ID_REMEDY || '-'),
+        line('KIP (CASE_TYPE_3)', t.CASE_TYPE_3 || '-'),
+        line('MSISDN (Masked)', msisdn),
+        line('CASE_NOTES', maskPlainText(t.CASE_NOTES) || '-')
+      ].join('\n');
+    }
+
+    // Copy detail seluruh tiket yang sedang tampil (mengikuti filter pencarian modal).
+    window.copyAllModalDetail = function copyAllModalDetail() {
+      const list = currentModalVisibleTickets;
+      if (!list || list.length === 0) {
+        window.showToast('Tidak ada tiket untuk disalin.', 'info');
+        return;
+      }
+      const text = list.map(buildTicketDetailText).join('\n\n----------------------------------------\n\n');
+      navigator.clipboard?.writeText(text);
+      window.showToast(`Tersalin! ${list.length} detail tiket disalin ke clipboard.`, 'success');
+    };
+
+    // Copy detail 1 kartu tiket berdasarkan indeks pada daftar yang tampil.
+    window.copyTicketDetail = function copyTicketDetail(idx) {
+      const t = currentModalVisibleTickets[idx];
+      if (!t) {
+        window.showToast('Detail tiket tidak ditemukan.', 'info');
+        return;
+      }
+      navigator.clipboard?.writeText(buildTicketDetailText(t));
+      window.showToast('Tersalin!', 'success');
     };
 
     window.copyAnalysisCaseIds = function copyAnalysisCaseIds() {
