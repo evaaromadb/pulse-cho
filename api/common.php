@@ -8,6 +8,7 @@ const PULSE_SESSION_TTL_SECONDS = 43200;
 const PULSE_MENU_KEYS = [
     'nav-dashboard',
     'nav-grapari',
+    'nav-mkios',
     'action-export',
     'action-upload',
     'action-activity',
@@ -16,8 +17,8 @@ const PULSE_MENU_KEYS = [
 
 // Hak akses menu default bila admin belum mengubah konfigurasi.
 const PULSE_DEFAULT_ROLE_MENUS = [
-    'Admin' => ['nav-dashboard', 'nav-grapari', 'action-export', 'action-upload', 'action-activity', 'action-users'],
-    'User' => ['nav-dashboard', 'nav-grapari', 'action-export'],
+    'Admin' => ['nav-dashboard', 'nav-grapari', 'nav-mkios', 'action-export', 'action-upload', 'action-activity', 'action-users'],
+    'User' => ['nav-dashboard', 'nav-grapari', 'nav-mkios', 'action-export'],
 ];
 
 // Menu yang wajib selalu dimiliki role Admin agar tidak terkunci dari pengaturan.

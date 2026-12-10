@@ -805,6 +805,7 @@
     window.PULSE_MENU_DEFS = [
       { key: 'nav-dashboard', label: 'Dashboard KPI', selector: 'nav-tab-DASHBOARD', adminOnly: false },
       { key: 'nav-grapari', label: 'Report Eskalasi Grapari', selector: 'nav-tab-GRAPARI', adminOnly: false },
+      { key: 'nav-mkios', label: 'Report MKIOS [357]', selector: 'nav-tab-MKIOS', adminOnly: false },
       { key: 'action-export', label: 'Export Excel', selector: 'header-export-btn', adminOnly: false },
       { key: 'action-upload', label: 'Upload Data', selector: 'header-upload-btn', adminOnly: true },
       { key: 'action-activity', label: 'Last Activity', selector: 'open-activity-btn', adminOnly: true },
@@ -812,8 +813,8 @@
     ];
 
     const PULSE_DEFAULT_ROLE_MENUS = {
-      Admin: ['nav-dashboard', 'nav-grapari', 'action-export', 'action-upload', 'action-activity', 'action-users'],
-      User: ['nav-dashboard', 'nav-grapari', 'action-export']
+      Admin: ['nav-dashboard', 'nav-grapari', 'nav-mkios', 'action-export', 'action-upload', 'action-activity', 'action-users'],
+      User: ['nav-dashboard', 'nav-grapari', 'nav-mkios', 'action-export']
     };
 
     // Menu yang wajib selalu dimiliki role Admin agar tidak terkunci dari pengaturan.
@@ -876,22 +877,22 @@
       }
 
       // Minimal satu tab navigasi harus tetap tampil.
-      const dashEl = document.getElementById('nav-tab-DASHBOARD');
-      const grapariEl = document.getElementById('nav-tab-GRAPARI');
-      let dashVisible = dashEl ? !dashEl.classList.contains('hidden') : false;
-      const grapariVisible = grapariEl ? !grapariEl.classList.contains('hidden') : false;
-      if (!dashVisible && !grapariVisible && dashEl) {
-        dashEl.classList.remove('hidden');
-        dashVisible = true;
+      const navTabs = [
+        { key: 'DASHBOARD', el: document.getElementById('nav-tab-DASHBOARD'), view: document.getElementById('page-dashboard-view') },
+        { key: 'GRAPARI', el: document.getElementById('nav-tab-GRAPARI'), view: document.getElementById('page-grapari-view') },
+        { key: 'MKIOS', el: document.getElementById('nav-tab-MKIOS'), view: document.getElementById('page-mkios-view') }
+      ];
+      const isTabVisible = item => Boolean(item.el && !item.el.classList.contains('hidden'));
+      if (!navTabs.some(isTabVisible)) {
+        navTabs[0].el?.classList.remove('hidden');
       }
 
       if (typeof window.switchActivePage !== 'function') return;
-      const grapariView = document.getElementById('page-grapari-view');
-      const onGrapari = Boolean(grapariView && !grapariView.classList.contains('hidden'));
-      if (onGrapari && !grapariVisible && dashVisible) {
-        window.switchActivePage('DASHBOARD');
-      } else if (!onGrapari && !dashVisible && grapariVisible) {
-        window.switchActivePage('GRAPARI');
+      // Halaman yang sedang terbuka harus punya tabnya tetap tampil; jika tidak, pindah ke tab yang tampil.
+      const openItem = navTabs.find(item => item.view && !item.view.classList.contains('hidden'));
+      if (!openItem || !isTabVisible(openItem)) {
+        const fallback = navTabs.find(isTabVisible);
+        if (fallback) window.switchActivePage(fallback.key);
       }
     }
 
@@ -1098,6 +1099,10 @@
         <button id="nav-tab-GRAPARI" type="button" onclick="switchActivePage('GRAPARI')"
           class="flex-1 xl:flex-none text-center px-3 py-1.5 rounded-lg font-semibold text-slate-300 hover:text-white transition cursor-pointer whitespace-nowrap">
           Report Eskalasi Grapari
+        </button>
+        <button id="nav-tab-MKIOS" type="button" onclick="switchActivePage('MKIOS')"
+          class="flex-1 xl:flex-none text-center px-3 py-1.5 rounded-lg font-semibold text-slate-300 hover:text-white transition cursor-pointer whitespace-nowrap">
+          Report MKIOS [357]
         </button>
       </nav>
 
@@ -1751,7 +1756,40 @@
     </div>
 
     <!-- ===================================================================
-         PAGE 2: REPORT ESKALASI GRAPARI & POOL CODING LOOKUP VIEW
+         PAGE 2: REPORT KHUSUS MKIOS (CASE_NOTES mengandung [357])
+         =================================================================== -->
+    <div id="page-mkios-view" class="hidden space-y-5">
+      <section class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-fuchsia-600 text-white">MKIOS</span>
+              <h3 class="text-sm sm:text-base font-extrabold text-white">Report Khusus MKIOS — Tag [357] pada CASE_NOTES</h3>
+            </div>
+            <p class="text-xs text-slate-400">Seluruh metrik, MoM, breakdown unit, TTR prioritas, alert SLA &amp; TOP 10 KIP di halaman ini hanya menghitung tiket dengan <span class="font-mono text-fuchsia-300">[357]</span> pada CASE_NOTES • Mengikuti rentang tanggal aktif</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-950 border border-slate-700 text-[11px]">
+              <button id="mkios-site-ALL" onclick="setMkiosSiteFilter('ALL')" class="px-2.5 py-1 rounded-md font-bold bg-slate-700 text-white cursor-pointer">Semua Site</button>
+              <button id="mkios-site-SITE_2" onclick="setMkiosSiteFilter('SITE_2')" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer">Site 2 Semarang</button>
+              <button id="mkios-site-SITE_1" onclick="setMkiosSiteFilter('SITE_1')" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer">Site 1 Bandung</button>
+            </div>
+
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-950 border border-slate-700 text-[11px]">
+              <button id="mkios-ch-ALL" onclick="setMkiosChannelFilter('ALL')" class="px-2.5 py-1 rounded-md font-bold bg-orange-500 text-white cursor-pointer">All</button>
+              <button id="mkios-ch-ECARE" onclick="setMkiosChannelFilter('ECARE')" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer">E-CARE</button>
+              <button id="mkios-ch-CC" onclick="setMkiosChannelFilter('CC')" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer">Call Center</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="mkios-content" class="space-y-5"></div>
+    </div>
+
+    <!-- ===================================================================
+         PAGE 3: REPORT ESKALASI GRAPARI & POOL CODING LOOKUP VIEW
          =================================================================== -->
     <div id="page-grapari-view" class="hidden space-y-5">
       <section class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg space-y-4">
@@ -2456,6 +2494,9 @@
     ];
 
     let activePageView = 'DASHBOARD';
+    // Filter halaman Report Khusus MKIOS (subset tiket CASE_NOTES mengandung [357]).
+    let mkiosSiteFilter = 'ALL';
+    let mkiosChannelFilter = 'ALL';
     let rawUploadedRows = [];
     let allValid2MonthTickets = [];
     let filteredTickets = [];
@@ -2915,11 +2956,7 @@
             currentModalTickets = [];
             await clearUploadedRowsFromDb();
             updateUploadStatusBadge(0, {});
-            if (activePageView === 'GRAPARI') {
-              renderGrapariEscalationPage();
-            } else {
-              renderFullDashboard();
-            }
+            refreshActivePage();
           }
           if (!silent && hadPrevious) {
             window.showToast('Dataset di cloud dikosongkan oleh admin. Dashboard di-reset.', 'info');
@@ -3073,29 +3110,37 @@
     // =========================================================================
     // 2. PAGE NAVIGATION, THEME, FORMULA TOGGLE & TOAST HELPERS
     // =========================================================================
+    // Render ulang halaman yang sedang aktif (dipakai setelah data/filter berubah).
+    function refreshActivePage() {
+      if (activePageView === 'GRAPARI') {
+        renderGrapariEscalationPage();
+      } else if (activePageView === 'MKIOS') {
+        renderMkiosPage();
+      } else {
+        renderFullDashboard();
+      }
+    }
+
     window.switchActivePage = function switchActivePage(pageName) {
-      activePageView = pageName === 'GRAPARI' ? 'GRAPARI' : 'DASHBOARD';
+      activePageView = (pageName === 'GRAPARI' || pageName === 'MKIOS') ? pageName : 'DASHBOARD';
       const dashEl = document.getElementById('page-dashboard-view');
       const grapariEl = document.getElementById('page-grapari-view');
+      const mkiosEl = document.getElementById('page-mkios-view');
       const btnDash = document.getElementById('nav-tab-DASHBOARD');
       const btnGrapari = document.getElementById('nav-tab-GRAPARI');
+      const btnMkios = document.getElementById('nav-tab-MKIOS');
       const navBase = 'flex-1 xl:flex-none text-center px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap';
       const navActive = `${navBase} font-bold bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-sm`;
       const navIdle = `${navBase} font-semibold text-slate-300 hover:text-white`;
 
-      if (activePageView === 'GRAPARI') {
-        dashEl?.classList.add('hidden');
-        grapariEl?.classList.remove('hidden');
-        if (btnGrapari) btnGrapari.className = navActive;
-        if (btnDash) btnDash.className = navIdle;
-        renderGrapariEscalationPage();
-      } else {
-        grapariEl?.classList.add('hidden');
-        dashEl?.classList.remove('hidden');
-        if (btnDash) btnDash.className = navActive;
-        if (btnGrapari) btnGrapari.className = navIdle;
-        renderFullDashboard();
-      }
+      dashEl?.classList.toggle('hidden', activePageView !== 'DASHBOARD');
+      grapariEl?.classList.toggle('hidden', activePageView !== 'GRAPARI');
+      mkiosEl?.classList.toggle('hidden', activePageView !== 'MKIOS');
+      if (btnDash) btnDash.className = activePageView === 'DASHBOARD' ? navActive : navIdle;
+      if (btnGrapari) btnGrapari.className = activePageView === 'GRAPARI' ? navActive : navIdle;
+      if (btnMkios) btnMkios.className = activePageView === 'MKIOS' ? navActive : navIdle;
+
+      refreshActivePage();
     };
 
     function escapeHtmlAttr(val) {
@@ -3455,11 +3500,7 @@
         localStorage.setItem('pulse_cho_target_cfg_v1', JSON.stringify({ sl: TARGET_SL, cr: TARGET_CR, ttr: TARGET_TTR_HOURS }));
       } catch (e) {}
 
-      if (activePageView === 'GRAPARI') {
-        renderGrapariEscalationPage();
-      } else {
-        renderFullDashboard();
-      }
+      refreshActivePage();
       window.showToast(`Target diperbarui: SL ${TARGET_SL.toFixed(2)}%, CR ${TARGET_CR.toFixed(2)}%, TTR ≤ ${TARGET_TTR_HOURS.toFixed(2)}j`, 'success');
     };
 
@@ -3811,11 +3852,7 @@
       }
 
       updateUploadStatusBadge(skippedUnitCount, statsMeta);
-      if (activePageView === 'GRAPARI') {
-        renderGrapariEscalationPage();
-      } else {
-        renderFullDashboard();
-      }
+      refreshActivePage();
     }
 
     function updateUploadStatusBadge(skippedUnitCount = 0, statsMeta = {}) {
@@ -4139,11 +4176,7 @@
       currentModalTickets = [];
       const resetErrors = await clearActiveDatasetEverywhere();
       updateUploadStatusBadge(0, {});
-      if (activePageView === 'GRAPARI') {
-        renderGrapariEscalationPage();
-      } else {
-        renderFullDashboard();
-      }
+      refreshActivePage();
       if (resetErrors.length > 0) {
         window.showToast(`Data lokal di-reset, tetapi gagal menghapus di cloud: ${resetErrors[0]}`, 'error');
       } else {
@@ -4187,11 +4220,7 @@
         cardS2.classList.toggle('opacity-50', val === 'SITE_1');
         cardS1.classList.toggle('opacity-50', val === 'SITE_2');
       }
-      if (activePageView === 'GRAPARI') {
-        renderGrapariEscalationPage();
-      } else {
-        renderFullDashboard();
-      }
+      refreshActivePage();
     };
 
     window.setGlobalChannelFilter = function setGlobalChannelFilter(ch) {
@@ -4203,11 +4232,7 @@
           ? 'px-2 py-1 rounded-md font-bold bg-orange-500 text-white transition cursor-pointer'
           : 'px-2 py-1 rounded-md font-semibold text-slate-200 hover:text-white transition cursor-pointer';
       });
-      if (activePageView === 'GRAPARI') {
-        renderGrapariEscalationPage();
-      } else {
-        renderFullDashboard();
-      }
+      refreshActivePage();
     };
 
     window.setUnitBreakdownSiteFilter = function setUnitBreakdownSiteFilter(site) {
@@ -4953,6 +4978,499 @@
       renderSide(true, 'top-kip-osl-tbody', 'top-kip-osl-total', 'top-kip-osl-closed', 'top-kip-osl-open');
     }
 
+    // =========================================================================
+    // 7b. HALAMAN REPORT KHUSUS MKIOS (CASE_NOTES mengandung [357])
+    // -------------------------------------------------------------------------
+    // Seluruh metrik, MoM, filter Site/Channel, tabel breakdown, TTR prioritas,
+    // alert SLA & TOP 10 KIP di halaman ini HANYA menghitung subset tiket yang
+    // memiliki teks [357] pada CASE_NOTES (case-insensitive). Halaman terpisah
+    // penuh dari filter dashboard utama agar tidak saling mengganggu.
+    // =========================================================================
+    const MKIOS_TAG = '[357]';
+
+    function isMkiosTicket(t) {
+      if (!t) return false;
+      const notes = t.CASE_NOTES == null ? '' : String(t.CASE_NOTES);
+      return notes.toLowerCase().includes(MKIOS_TAG);
+    }
+
+    // Subset MKIOS dari rentang tanggal aktif (belum difilter site/channel halaman).
+    function getMkiosBaseTickets() {
+      return filteredTickets.filter(isMkiosTicket);
+    }
+
+    // Subset MKIOS sesuai slicer Channel halaman (semua site tetap tampil).
+    function getMkiosChannelTickets() {
+      const base = getMkiosBaseTickets();
+      if (mkiosChannelFilter === 'ALL') return base;
+      return base.filter(t => t.CHANNEL === mkiosChannelFilter);
+    }
+
+    // Subset MKIOS sesuai slicer Site & Channel halaman (untuk tabel & panel).
+    function getMkiosTickets() {
+      let list = getMkiosChannelTickets();
+      if (mkiosSiteFilter !== 'ALL') list = list.filter(t => t.SITE === mkiosSiteFilter);
+      return list;
+    }
+
+    // Predikat MoM MKIOS: [357] + filter channel (+ site opsional).
+    function mkiosMomPredicate(siteKey) {
+      return t => isMkiosTicket(t)
+        && (mkiosChannelFilter === 'ALL' || t.CHANNEL === mkiosChannelFilter)
+        && (!siteKey || siteKey === 'ALL' || siteKey === 'NASIONAL' || t.SITE === siteKey);
+    }
+
+    window.setMkiosSiteFilter = function setMkiosSiteFilter(site) {
+      mkiosSiteFilter = site;
+      ['ALL', 'SITE_2', 'SITE_1'].forEach(s => {
+        const btn = document.getElementById(`mkios-site-${s}`);
+        if (!btn) return;
+        btn.className = s === site
+          ? 'px-2.5 py-1 rounded-md font-bold bg-slate-700 text-white cursor-pointer'
+          : 'px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer';
+      });
+      renderMkiosPage();
+    };
+
+    window.setMkiosChannelFilter = function setMkiosChannelFilter(ch) {
+      mkiosChannelFilter = ch;
+      ['ALL', 'ECARE', 'CC'].forEach(c => {
+        const btn = document.getElementById(`mkios-ch-${c}`);
+        if (!btn) return;
+        btn.className = c === ch
+          ? 'px-2.5 py-1 rounded-md font-bold bg-orange-500 text-white cursor-pointer'
+          : 'px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white cursor-pointer';
+      });
+      renderMkiosPage();
+    };
+
+    function buildMkiosSiteCalloutHtml(siteKey, metrics) {
+      const gap = metrics.slPct - TARGET_SL;
+      const islBtn = `<button data-mkios-site-key="${siteKey}" onclick="openMkiosOpenIslModalFromEl(this)" class="underline font-bold cursor-pointer">${metrics.openInSla}</button>`;
+      const oslSpan = `<span class="ml-1 px-1.5 py-0.5 rounded bg-red-500/15 border border-red-500/40 text-red-300 font-bold">• Open Out SLA:
+          <button data-mkios-site-key="${siteKey}" onclick="openMkiosOpenOslModalFromEl(this)" class="underline font-extrabold cursor-pointer text-red-400 hover:text-red-200">${metrics.openOutSla}</button>
+        </span>`;
+      if (metrics.closed === 0) {
+        return `
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 px-3 py-2 text-xs text-slate-400">
+            Menunggu data tiket Closed untuk menghitung kebutuhan SL.${oslSpan}
+          </div>
+        `;
+      }
+      if (gap >= 0) {
+        return `
+          <div class="rounded-xl bg-emerald-950/50 border border-emerald-500/40 px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-1.5">
+            <div class="font-bold text-emerald-300">● Target SL ${TARGET_SL.toFixed(2)}% Tercapai (+${gap.toFixed(2)}%)</div>
+            <div class="text-[11px] font-mono text-emerald-200/90">
+              Buffer: <strong>${metrics.bufferIslTickets}</strong> tiket • Open ISL: ${islBtn}${oslSpan}
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="rounded-xl bg-red-950/55 border border-red-500/45 px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-1.5">
+          <div class="font-bold text-red-300">▲ Butuh +${metrics.neededIslTickets} Tiket In SLA (${gap.toFixed(2)}%)</div>
+          <div class="text-[11px] font-mono text-red-200">Potensi Open ISL: ${islBtn}${oslSpan}</div>
+        </div>
+      `;
+    }
+
+    function buildMkiosSiteCard(opts) {
+      const { siteKey, title, subtitle, badge, badgeCls, borderCls, gradCls, btnCls, metrics, mom, highlight } = opts;
+      return `
+        <div class="rounded-2xl ${gradCls} ${borderCls}${highlight ? ' ring-2 ring-amber-400' : ''} p-3.5 sm:p-4 shadow-lg flex flex-col justify-between gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${badgeCls}">${badge}</span>
+                <h2 class="text-sm sm:text-base font-extrabold text-white">${title}</h2>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-0.5">${subtitle}</p>
+            </div>
+            <button data-mkios-site-key="${siteKey}" data-mkios-site-title="${escapeHtmlAttr(title)}" onclick="openMkiosSiteModalFromEl(this)"
+              class="px-2.5 py-1 rounded-lg ${btnCls} text-xs font-mono font-bold cursor-pointer">
+              Total: ${metrics.total.toLocaleString('id-ID')} ↗
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">${buildSiteKpiBoxesHtml(metrics, mom)}</div>
+          ${buildMkiosSiteCalloutHtml(siteKey, metrics)}
+        </div>
+      `;
+    }
+
+    function buildMkiosUnitTableHtml(pageBase) {
+      const units = [
+        { unit: 'ECARE SEMARANG', site: 'SITE_2', siteLabel: 'Site 2 Semarang', channel: 'ECARE' },
+        { unit: 'CC SEMARANG', site: 'SITE_2', siteLabel: 'Site 2 Semarang', channel: 'CC' },
+        { unit: 'ECARE BANDUNG', site: 'SITE_1', siteLabel: 'Site 1 Bandung', channel: 'ECARE' },
+        { unit: 'CC BANDUNG', site: 'SITE_1', siteLabel: 'Site 1 Bandung', channel: 'CC' }
+      ].filter(u => {
+        if (mkiosSiteFilter !== 'ALL' && u.site !== mkiosSiteFilter) return false;
+        if (mkiosChannelFilter !== 'ALL' && u.channel !== mkiosChannelFilter) return false;
+        return true;
+      });
+
+      let rowsHtml = '';
+      const combined = [];
+      units.forEach(u => {
+        const list = pageBase.filter(t => t.UNIT_NAME === u.unit);
+        combined.push(...list);
+        const m = computeKpiMetrics(list);
+        const mom = computeMomComparison(t => isMkiosTicket(t)
+          && (mkiosChannelFilter === 'ALL' || t.CHANNEL === mkiosChannelFilter)
+          && t.UNIT_NAME === u.unit);
+        const slOk = m.slPct >= TARGET_SL;
+        const crOk = m.crPct >= TARGET_CR;
+        const ttrOk = m.avgTtr <= TARGET_TTR_HOURS;
+        const sitePill = u.site === 'SITE_2'
+          ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
+          : 'bg-blue-500/20 text-blue-300 border-blue-500/40';
+        const needBadge = m.closed === 0
+          ? `<span class="text-slate-400 font-mono">-</span>`
+          : (slOk
+            ? `<div class="inline-block px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono font-bold">Tercapai (+${m.bufferIslTickets})</div>`
+            : `<div class="inline-block px-2 py-0.5 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 font-mono font-bold">Butuh +${m.neededIslTickets} ISL</div>`);
+
+        rowsHtml += `
+          <tr class="hover:bg-slate-800/45 transition">
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded border text-[10px] font-bold ${sitePill}">${u.siteLabel}</span>
+              <span class="ml-1.5 text-[11px] font-mono text-slate-400">${u.channel}</span>
+            </td>
+            <td class="py-2.5 px-3 font-bold text-white">${u.unit}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold">
+              <button data-mkios-unit="${escapeHtmlAttr(u.unit)}" data-mkios-filter="ALL" onclick="openMkiosUnitModalFromEl(this)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">${m.total}</button>
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold">
+              <button data-mkios-unit="${escapeHtmlAttr(u.unit)}" data-mkios-filter="CLOSED" onclick="openMkiosUnitModalFromEl(this)" class="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 cursor-pointer">${m.closed}</button>
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold">
+              <button data-mkios-unit="${escapeHtmlAttr(u.unit)}" data-mkios-filter="OPEN" onclick="openMkiosUnitModalFromEl(this)" class="px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 cursor-pointer">${m.open}</button>
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold">
+              <button data-mkios-unit="${escapeHtmlAttr(u.unit)}" data-mkios-filter="OPEN_OSL" onclick="openMkiosUnitModalFromEl(this)" class="px-2 py-0.5 rounded bg-red-500/15 hover:bg-red-500/25 text-red-300 cursor-pointer">${m.openOutSla}</button>
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold">
+              <button data-mkios-unit="${escapeHtmlAttr(u.unit)}" data-mkios-filter="CLOSED_ISL" onclick="openMkiosUnitModalFromEl(this)" class="px-2 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 cursor-pointer">${m.closedInSla}</button>
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono">
+              <div class="font-extrabold ${slOk ? 'text-emerald-400' : 'text-red-400'}">${m.slPct.toFixed(2)}% <span class="text-[10px] text-slate-400">/ ${TARGET_SL.toFixed(2)}%</span></div>
+              <div class="text-[10px] ${mom.slDiff >= 0 ? 'text-emerald-300' : 'text-red-300'}">${mom.slDiff >= 0 ? '▲ +' : '▼ '}${mom.slDiff.toFixed(2)}% MoM</div>
+            </td>
+            <td class="py-2.5 px-3 text-right">${needBadge}</td>
+            <td class="py-2.5 px-3 text-right font-mono">
+              <div class="font-extrabold ${crOk ? 'text-emerald-400' : 'text-orange-400'}">${m.crPct.toFixed(2)}% <span class="text-[10px] text-slate-400">/ ${TARGET_CR.toFixed(2)}%</span></div>
+              <div class="text-[10px] ${mom.crDiff >= 0 ? 'text-emerald-300' : 'text-red-300'}">${mom.crDiff >= 0 ? '▲ +' : '▼ '}${mom.crDiff.toFixed(2)}% MoM</div>
+            </td>
+            <td class="py-2.5 px-3 text-right font-mono">
+              <div class="font-extrabold ${ttrOk ? 'text-sky-300' : 'text-red-400'}">${m.avgTtr.toFixed(2)}j <span class="text-[10px] text-slate-400">/ ≤${TARGET_TTR_HOURS.toFixed(2)}j</span></div>
+              <div class="text-[10px] ${mom.ttrDiff <= 0 ? 'text-emerald-300' : 'text-red-300'}">${mom.ttrDiff <= 0 ? '▼ ' : '▲ +'}${mom.ttrDiff.toFixed(2)}j MoM</div>
+            </td>
+          </tr>
+        `;
+      });
+
+      const tot = computeKpiMetrics(combined);
+      const totMom = computeMomComparison(t => isMkiosTicket(t)
+        && (mkiosChannelFilter === 'ALL' || t.CHANNEL === mkiosChannelFilter)
+        && (mkiosSiteFilter === 'ALL' || t.SITE === mkiosSiteFilter));
+
+      const tfoot = `
+        <tr class="font-bold text-white">
+          <td class="py-2.5 px-3" colspan="2">TOTAL GABUNGAN FILTER AKTIF</td>
+          <td class="py-2.5 px-3 text-right font-mono">${tot.total}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-emerald-300">${tot.closed}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-amber-300">${tot.open}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-red-300">${tot.openOutSla}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-sky-300">${tot.closedInSla}</td>
+          <td class="py-2.5 px-3 text-right font-mono ${tot.slPct >= TARGET_SL ? 'text-emerald-400' : 'text-red-400'}">
+            ${tot.slPct.toFixed(2)}% <span class="block text-[10px] font-normal">${totMom.slDiff >= 0 ? '▲ +' : '▼ '}${totMom.slDiff.toFixed(2)}% MoM</span>
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono">${tot.closed === 0 ? '-' : (tot.slPct >= TARGET_SL ? `Buffer +${tot.bufferIslTickets}` : `Butuh +${tot.neededIslTickets} ISL`)}</td>
+          <td class="py-2.5 px-3 text-right font-mono ${tot.crPct >= TARGET_CR ? 'text-emerald-400' : 'text-orange-400'}">
+            ${tot.crPct.toFixed(2)}% <span class="block text-[10px] font-normal">${totMom.crDiff >= 0 ? '▲ +' : '▼ '}${totMom.crDiff.toFixed(2)}% MoM</span>
+          </td>
+          <td class="py-2.5 px-3 text-right font-mono text-sky-300">
+            ${tot.avgTtr.toFixed(2)}j <span class="block text-[10px] font-normal">${totMom.ttrDiff <= 0 ? '▼ ' : '▲ +'}${totMom.ttrDiff.toFixed(2)}j MoM</span>
+          </td>
+        </tr>
+      `;
+
+      const emptyRow = `<tr><td colspan="11" class="py-4 px-3 text-center text-slate-400">Belum ada tiket [357] pada filter ini.</td></tr>`;
+
+      return `
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-950/90 text-slate-300 border-b border-slate-800 font-semibold">
+                <th class="py-2.5 px-3">Site &amp; Channel</th>
+                <th class="py-2.5 px-3">UNIT_NAME</th>
+                <th class="py-2.5 px-3 text-right">Total</th>
+                <th class="py-2.5 px-3 text-right">Closed</th>
+                <th class="py-2.5 px-3 text-right">Open / InProg</th>
+                <th class="py-2.5 px-3 text-right">Open Out SLA</th>
+                <th class="py-2.5 px-3 text-right">Closed In SLA</th>
+                <th class="py-2.5 px-3 text-right">SL% (+MoM)</th>
+                <th class="py-2.5 px-3 text-right">Kebutuhan Tiket SL</th>
+                <th class="py-2.5 px-3 text-right">CR% (+MoM)</th>
+                <th class="py-2.5 px-3 text-right">TTR Jam (+MoM)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80">${rowsHtml || emptyRow}</tbody>
+            <tfoot class="bg-slate-950/80 border-t-2 border-slate-700">${tfoot}</tfoot>
+          </table>
+        </div>
+      `;
+    }
+
+    function buildMkiosKipPanelHtml(pageBase, isOutSla) {
+      const subset = pageBase.filter(t => t.IS_OUT_SLA === isOutSla);
+      const closedCnt = subset.filter(t => t.IS_CLOSED).length;
+      const openCnt = subset.length - closedCnt;
+      const map = new Map();
+      subset.forEach(t => {
+        const key = t.CASE_TYPE_3;
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(t);
+      });
+      const sorted = Array.from(map.entries())
+        .map(([kip, list]) => ({ kip, list, m: computeKpiMetrics(list) }))
+        .sort((a, b) => b.list.length - a.list.length)
+        .slice(0, 10);
+
+      const slaLabel = isOutSla ? 'OSL' : 'ISL';
+      let body;
+      if (sorted.length === 0) {
+        body = `<tr><td colspan="7" class="py-4 text-center text-slate-400">Belum ada data KIP pada filter ini.</td></tr>`;
+      } else {
+        body = sorted.map((item, idx) => {
+          const openList = item.list.filter(t => !t.IS_CLOSED);
+          const pCounts = {};
+          openList.forEach(t => { pCounts[t.PRIORITY_LEVEL] = (pCounts[t.PRIORITY_LEVEL] || 0) + 1; });
+          const prioBadges = Object.keys(pCounts).map(Number).sort((a, b) => a - b).map(lvl => {
+            const meta = PRIORITY_META.find(p => p.level === lvl);
+            const badgeCls = meta ? meta.badgeClass : 'bg-slate-700 text-white';
+            return `<button type="button" data-mkios-kip="${escapeHtmlAttr(item.kip)}" data-mkios-sla="${slaLabel}" data-mkios-sub="PRIO_${lvl}" onclick="openMkiosKipModalFromEl(this)"
+              title="Klik untuk lihat ${pCounts[lvl]} tiket Prioritas ${lvl}"
+              class="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[9px] font-extrabold shadow-xs hover:opacity-85 active:scale-95 transition cursor-pointer ${badgeCls}">P${lvl}:${pCounts[lvl]}</button>`;
+          }).join(' ') || '<span class="text-slate-500">-</span>';
+
+          const mom = computeMomComparison(t =>
+            isMkiosTicket(t) &&
+            t.CASE_TYPE_3 === item.kip &&
+            t.IS_OUT_SLA === isOutSla &&
+            (mkiosChannelFilter === 'ALL' || t.CHANNEL === mkiosChannelFilter) &&
+            (mkiosSiteFilter === 'ALL' || t.SITE === mkiosSiteFilter)
+          );
+
+          const deltaTotal = mom.totalCurr - mom.totalPrev;
+          let growthCls = 'text-[9px] font-semibold text-slate-400';
+          let growthHtml = '';
+          if (mom.totalPrev === 0) {
+            if (mom.totalCurr > 0) { growthCls = 'text-[9px] font-bold text-sky-300'; growthHtml = 'New'; }
+          } else if (deltaTotal === 0) {
+            growthHtml = '0.00%';
+          } else {
+            const up = deltaTotal > 0;
+            const pct = Math.abs(deltaTotal / mom.totalPrev) * 100;
+            // Pada panel Out SLA kenaikan = perburukan (merah), penurunan = perbaikan (hijau).
+            const bad = isOutSla ? up : !up;
+            growthCls = `text-[9px] font-semibold ${bad ? 'text-red-400' : 'text-emerald-400'}`;
+            growthHtml = `${up ? '▲' : '▼'} ${up ? '+' : '-'}${pct.toFixed(2)}%`;
+          }
+
+          return `
+            <tr class="hover:bg-slate-800/45">
+              <td class="py-1.5 px-1.5 font-mono text-slate-400">${idx + 1}</td>
+              <td class="py-1.5 px-1.5 font-semibold text-white max-w-[180px] truncate" title="${escapeHtmlAttr(item.kip)}">${escapeHtmlAttr(item.kip)}</td>
+              <td class="py-1.5 px-1.5 text-right font-mono font-bold">
+                <button data-mkios-kip="${escapeHtmlAttr(item.kip)}" data-mkios-sla="${slaLabel}" data-mkios-sub="ALL" onclick="openMkiosKipModalFromEl(this)"
+                  class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">${item.m.total}</button>
+                ${growthHtml ? `<div class="${growthCls} mt-0.5 whitespace-nowrap">${growthHtml}</div>` : ''}
+              </td>
+              <td class="py-1.5 px-1.5 text-right font-mono">
+                <button data-mkios-kip="${escapeHtmlAttr(item.kip)}" data-mkios-sla="${slaLabel}" data-mkios-sub="CLOSED" onclick="openMkiosKipModalFromEl(this)"
+                  class="px-1.5 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 cursor-pointer">${item.m.closed}</button>
+              </td>
+              <td class="py-1.5 px-1.5 text-right font-mono">
+                <button data-mkios-kip="${escapeHtmlAttr(item.kip)}" data-mkios-sla="${slaLabel}" data-mkios-sub="OPEN" onclick="openMkiosKipModalFromEl(this)"
+                  class="px-1.5 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 cursor-pointer">${item.m.open}</button>
+              </td>
+              <td class="py-1.5 px-1.5"><div class="flex flex-wrap gap-1">${prioBadges}</div></td>
+              <td class="py-1.5 px-1.5 text-right font-mono">
+                <div class="text-sky-300 font-bold">${item.m.avgTtr.toFixed(2)}j</div>
+                <div class="text-[9px] ${mom.ttrDiff <= 0 ? 'text-emerald-300' : 'text-red-300'}">${mom.ttrDiff <= 0 ? '▼ ' : '▲ +'}${mom.ttrDiff.toFixed(2)}j</div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const badgeCls = isOutSla ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white';
+      const borderCls = isOutSla ? 'border-red-500/30' : 'border-emerald-500/30';
+      const title = isOutSla ? 'TOP 10 KIP Out SLA' : 'TOP 10 KIP In SLA';
+      const totalCls = isOutSla ? 'text-red-300' : 'text-emerald-300';
+
+      return `
+        <div class="rounded-xl bg-slate-950/60 border ${borderCls} p-3">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${badgeCls}">${isOutSla ? 'OUT SLA' : 'IN SLA'}</span>
+              <h4 class="text-xs sm:text-sm font-bold text-white">${title}</h4>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-mono">
+              <span class="${totalCls}">Total: <strong>${subset.length.toLocaleString('id-ID')}</strong></span>
+              <span class="text-slate-400">| C:<strong class="text-emerald-300">${closedCnt}</strong> O:<strong class="text-amber-300">${openCnt}</strong></span>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="text-slate-400 border-b border-slate-800">
+                  <th class="py-2 px-1.5">#</th>
+                  <th class="py-2 px-1.5">CASE_TYPE_3 (KIP)</th>
+                  <th class="py-2 px-1.5 text-right">Total</th>
+                  <th class="py-2 px-1.5 text-right">Closed</th>
+                  <th class="py-2 px-1.5 text-right">Open</th>
+                  <th class="py-2 px-1.5">Prioritas</th>
+                  <th class="py-2 px-1.5 text-right">TTR + MoM</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">${body}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMkiosPage() {
+      const container = document.getElementById('mkios-content');
+      if (!container) return;
+
+      const chanBase = getMkiosChannelTickets();
+      const pageBase = getMkiosTickets();
+
+      const s2M = computeKpiMetrics(chanBase.filter(t => t.SITE === 'SITE_2'));
+      const s1M = computeKpiMetrics(chanBase.filter(t => t.SITE === 'SITE_1'));
+      const nasM = computeKpiMetrics(chanBase);
+      const s2Mom = computeMomComparison(mkiosMomPredicate('SITE_2'));
+      const s1Mom = computeMomComparison(mkiosMomPredicate('SITE_1'));
+      const nasMom = computeMomComparison(mkiosMomPredicate('NASIONAL'));
+
+      const cardsHtml = `
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          ${buildMkiosSiteCard({
+            siteKey: 'SITE_2', title: 'Site 2 Semarang', subtitle: 'ECARE SEMARANG & CC Semarang',
+            badge: 'SITE 2', badgeCls: 'bg-orange-500 text-white',
+            gradCls: 'bg-gradient-to-br from-orange-950/50 via-slate-900 to-slate-900',
+            borderCls: 'border-2 border-orange-500/60',
+            btnCls: 'bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-200',
+            metrics: s2M, mom: s2Mom, highlight: mkiosSiteFilter === 'SITE_2'
+          })}
+          ${buildMkiosSiteCard({
+            siteKey: 'SITE_1', title: 'Site 1 Bandung', subtitle: 'ECARE BANDUNG & CC Bandung',
+            badge: 'SITE 1', badgeCls: 'bg-blue-600 text-white',
+            gradCls: 'bg-gradient-to-br from-blue-950/45 via-slate-900 to-slate-900',
+            borderCls: 'border border-blue-500/50',
+            btnCls: 'bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-200',
+            metrics: s1M, mom: s1Mom, highlight: mkiosSiteFilter === 'SITE_1'
+          })}
+          ${buildMkiosSiteCard({
+            siteKey: 'NASIONAL', title: 'Site Nasional', subtitle: 'Gabungan Site 2 Semarang & Site 1 Bandung',
+            badge: 'NASIONAL', badgeCls: 'bg-emerald-600 text-white',
+            gradCls: 'bg-gradient-to-br from-emerald-950/35 via-slate-900 to-slate-900',
+            borderCls: 'border border-slate-700',
+            btnCls: 'bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200',
+            metrics: nasM, mom: nasMom, highlight: false
+          })}
+        </section>
+      `;
+
+      const unitSectionHtml = `
+        <section class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg">
+          <div class="mb-3">
+            <h3 class="text-sm sm:text-base font-extrabold text-white">Report Daily: Breakdown E-CARE &amp; Call Center (UNIT_NAME)</h3>
+            <p class="text-xs text-slate-400">Subset MKIOS [357] • Klik angka tiket untuk drill-down daftar CASE_ID • Lengkap dengan MoM &amp; Kebutuhan Tiket In SLA</p>
+          </div>
+          ${buildMkiosUnitTableHtml(pageBase)}
+        </section>
+      `;
+
+      const pageMetrics = computeKpiMetrics(pageBase);
+      const openCount = pageBase.filter(t => !t.IS_CLOSED).length;
+      const nearOslaCount = pageMetrics.nearOslaOpen;
+      const openOutSlaCount = pageMetrics.openOutSla;
+
+      const prioListHtml = PRIORITY_META.map(p => {
+        const count = pageBase.filter(t => !t.IS_CLOSED && t.PRIORITY_LEVEL === p.level).length;
+        return `
+          <button type="button" data-mkios-prio-level="${p.level}" data-mkios-prio-title="${escapeHtmlAttr(`MKIOS [357] — ${p.title}`)}" onclick="openMkiosPriorityModalFromEl(this)"
+            class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950/75 hover:bg-slate-800/80 border border-slate-800 text-left transition cursor-pointer">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 rounded font-mono text-[10px] font-extrabold shrink-0 ${p.badgeClass}">P${p.level}</span>
+              <span class="text-xs font-medium text-slate-200 truncate">${p.title.replace(/^Prioritas \d+:\s*/i, '')}</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-xs font-bold text-white shrink-0">${count} ↗</span>
+          </button>
+        `;
+      }).join('');
+
+      const prioSectionHtml = `
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div class="xl:col-span-7 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-white">Alert Tiket MKIOS [357] — SLA &amp; OSLA</h3>
+              <p class="text-xs text-slate-400">Tiket Open yang sudah Out SLA maupun mendekati Out SLA (&lt; 4 Jam sebelum CASE_DUE_DATETIME) pada subset [357]</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button type="button" data-mkios-alert="OPEN_OSL" onclick="openMkiosAlertModalFromEl(this)"
+                class="text-left rounded-xl bg-red-950/55 border border-red-500/45 p-3 hover:border-red-400 transition cursor-pointer">
+                <div class="text-[11px] font-bold text-red-200">Open Out SLA</div>
+                <div class="text-2xl font-extrabold font-mono text-red-300">${openOutSlaCount}</div>
+                <div class="text-[10px] text-red-200/80 mt-0.5">Tiket Open/In Progress melewati Due Date ↗</div>
+              </button>
+              <button type="button" data-mkios-alert="NEAR_OSLA" onclick="openMkiosAlertModalFromEl(this)"
+                class="text-left rounded-xl bg-amber-950/45 border border-amber-500/45 p-3 hover:border-amber-400 transition cursor-pointer">
+                <div class="text-[11px] font-bold text-amber-200">Mendekati Out SLA (&lt; 4 Jam)</div>
+                <div class="text-2xl font-extrabold font-mono text-amber-300">${nearOslaCount}</div>
+                <div class="text-[10px] text-amber-200/80 mt-0.5">Perlu tindak lanjut segera ↗</div>
+              </button>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-slate-300">Total tiket Open subset [357]: <strong class="font-mono text-white">${openCount}</strong></span>
+              <span class="text-slate-400">TTR rata-rata (Closed): <strong class="font-mono text-sky-300">${pageMetrics.avgTtr.toFixed(2)}j</strong> <span class="text-[10px]">(≤${TARGET_TTR_HOURS.toFixed(2)}j)</span></span>
+            </div>
+          </div>
+
+          <div class="xl:col-span-5 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-white">Sheet TTR &amp; Skala Prioritas (1 – 8)</h3>
+                <p class="text-[11px] text-slate-400">Klik baris prioritas untuk melihat daftar CASE_ID, ID Remedy &amp; CASE_NOTES (subset [357])</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-orange-500/15 text-orange-300 font-mono text-xs border border-orange-500/30">Aktif: <strong>${openCount}</strong></span>
+            </div>
+            <div class="space-y-1.5">${prioListHtml}</div>
+          </div>
+        </section>
+      `;
+
+      const kipSectionHtml = `
+        <section class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 shadow-lg">
+          <div class="mb-3">
+            <h3 class="text-sm sm:text-base font-extrabold text-white">TOP 10 KIP (CASE_TYPE_3) — In SLA vs Out SLA</h3>
+            <p class="text-xs text-slate-400">Subset MKIOS [357] • Lengkap dengan tiket Closed, Open, sebaran Prioritas (P1–P8), TTR (Jam), dan tren MoM</p>
+          </div>
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            ${buildMkiosKipPanelHtml(pageBase, false)}
+            ${buildMkiosKipPanelHtml(pageBase, true)}
+          </div>
+        </section>
+      `;
+
+      container.innerHTML = cardsHtml + unitSectionHtml + prioSectionHtml + kipSectionHtml;
+    }
+
     function renderDailyTrendChart() {
       const canvas = document.getElementById('daily-trend-canvas');
       if (!canvas || typeof Chart === 'undefined') return;
@@ -5652,6 +6170,84 @@
       });
       const subLabel = isPrioSub ? `OPEN • Prioritas ${targetPrioLvl}` : sub;
       openDrilldownModalWithTickets(`KIP: ${kip}`, `${sla} • ${subLabel}`, list);
+    };
+
+    // ---------------------------------------------------------------------
+    // Handler drill-down khusus halaman Report MKIOS [357].
+    // Semua modal di bawah ini HANYA memuat subset tiket CASE_NOTES [357]
+    // (sesuai slicer Site & Channel halaman) agar tidak mencampur data dashboard.
+    // ---------------------------------------------------------------------
+    window.openMkiosSiteModalFromEl = function openMkiosSiteModalFromEl(el) {
+      const siteKey = el.dataset.mkiosSiteKey;
+      const title = el.dataset.mkiosSiteTitle || siteKey;
+      const base = getMkiosChannelTickets();
+      const list = (siteKey === 'NASIONAL' || siteKey === 'ALL') ? base : base.filter(t => t.SITE === siteKey);
+      openDrilldownModalWithTickets(`MKIOS [357] — ${title}`, `Channel: ${mkiosChannelFilter}`, list);
+    };
+
+    window.openMkiosOpenIslModalFromEl = function openMkiosOpenIslModalFromEl(el) {
+      const siteKey = el.dataset.mkiosSiteKey;
+      const base = getMkiosChannelTickets();
+      const list = base.filter(t => (siteKey === 'NASIONAL' || t.SITE === siteKey) && !t.IS_CLOSED && !t.IS_OUT_SLA);
+      openDrilldownModalWithTickets(`MKIOS [357] — Tiket Open In SLA (${siteKey})`, 'Berpotensi menambah SL% jika segera ditutup sebelum Due Date', list);
+    };
+
+    window.openMkiosOpenOslModalFromEl = function openMkiosOpenOslModalFromEl(el) {
+      const siteKey = el.dataset.mkiosSiteKey;
+      const base = getMkiosChannelTickets();
+      const list = base.filter(t => (siteKey === 'NASIONAL' || t.SITE === siteKey) && !t.IS_CLOSED && t.IS_OUT_SLA);
+      openDrilldownModalWithTickets(`MKIOS [357] — Tiket Open Out SLA (${siteKey})`, 'Tiket Open/In Progress yang sudah melewati Due Date (Out SLA)', list);
+    };
+
+    window.openMkiosUnitModalFromEl = function openMkiosUnitModalFromEl(el) {
+      const unit = el.dataset.mkiosUnit;
+      const filter = el.dataset.mkiosFilter;
+      const list = getMkiosTickets().filter(t => {
+        if (t.UNIT_NAME !== unit) return false;
+        if (filter === 'CLOSED') return t.IS_CLOSED;
+        if (filter === 'OPEN') return !t.IS_CLOSED;
+        if (filter === 'OPEN_OSL') return !t.IS_CLOSED && t.IS_OUT_SLA;
+        if (filter === 'CLOSED_ISL') return t.IS_CLOSED && !t.IS_OUT_SLA;
+        return true;
+      });
+      openDrilldownModalWithTickets(`MKIOS [357] — ${unit} (${filter})`, 'Rincian tiket unit', list);
+    };
+
+    window.openMkiosPriorityModalFromEl = function openMkiosPriorityModalFromEl(el) {
+      const lvl = Number(el.dataset.mkiosPrioLevel);
+      const title = el.dataset.mkiosPrioTitle || `MKIOS [357] — Prioritas ${lvl}`;
+      const list = getMkiosTickets().filter(t => !t.IS_CLOSED && t.PRIORITY_LEVEL === lvl);
+      openDrilldownModalWithTickets(title, 'MKIOS [357] • Daftar kasus aktif prioritas', list);
+    };
+
+    window.openMkiosAlertModalFromEl = function openMkiosAlertModalFromEl(el) {
+      const mode = el.dataset.mkiosAlert;
+      const list = getMkiosTickets().filter(t => {
+        if (mode === 'NEAR_OSLA') return isNearOslaTicket(t);
+        if (mode === 'OPEN_OSL') return !t.IS_CLOSED && t.IS_OUT_SLA;
+        return true;
+      });
+      const label = mode === 'NEAR_OSLA' ? 'Mendekati Out SLA (<4 Jam)' : 'Open Out SLA';
+      openDrilldownModalWithTickets(`MKIOS [357] — Alert ${label}`, 'Daftar tiket alert subset [357]', list);
+    };
+
+    window.openMkiosKipModalFromEl = function openMkiosKipModalFromEl(el) {
+      const kip = el.dataset.mkiosKip;
+      const sla = el.dataset.mkiosSla;
+      const sub = el.dataset.mkiosSub;
+      const isPrioSub = sub.startsWith('PRIO_');
+      const targetPrioLvl = isPrioSub ? Number(sub.replace('PRIO_', '')) : 0;
+      const list = getMkiosTickets().filter(t => {
+        if (t.CASE_TYPE_3 !== kip) return false;
+        if (sla === 'ISL' && t.IS_OUT_SLA) return false;
+        if (sla === 'OSL' && !t.IS_OUT_SLA) return false;
+        if (sub === 'CLOSED' && !t.IS_CLOSED) return false;
+        if (sub === 'OPEN' && t.IS_CLOSED) return false;
+        if (isPrioSub && (t.IS_CLOSED || t.PRIORITY_LEVEL !== targetPrioLvl)) return false;
+        return true;
+      });
+      const subLabel = isPrioSub ? `OPEN • Prioritas ${targetPrioLvl}` : sub;
+      openDrilldownModalWithTickets(`MKIOS [357] — KIP: ${kip}`, `${sla} • ${subLabel}`, list);
     };
 
     window.openGrapariPoolModalFromEl = function openGrapariPoolModalFromEl(el) {
