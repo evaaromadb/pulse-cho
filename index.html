@@ -5484,10 +5484,9 @@
       window.showToast(`${currentModalTickets.length} CASE_ID berhasil disalin ke clipboard!`, 'success');
     };
 
-    // Susun teks detail lengkap 1 tiket, rapi & siap paste (WhatsApp/laporan).
-    // Nilai sensitif (MSISDN, CASE_NOTES) selalu ditampilkan dalam bentuk tersamarkan.
-    function buildTicketDetailText(t) {
-      const line = (label, value) => `${label.padEnd(18)}: ${value}`;
+    // Nilai tiap kolom detail tiket (label + nilai) — satu sumber data untuk
+    // Copy per kartu (teks berlabel) & Copy All Detail (TSV untuk Excel).
+    function ticketDetailFields(t) {
       const prioMeta = PRIORITY_META.find(p => p.level === t.PRIORITY_LEVEL);
       const prioText = t.PRIORITY_LEVEL > 0
         ? `P${t.PRIORITY_LEVEL}${prioMeta ? ` — ${prioMeta.title.replace(/^Prioritas \d+:\s*/, '')}` : ''}`
@@ -5495,22 +5494,47 @@
       const poolDisplay = t.POOL_LOOKUP ? `${t.POOL_CODE} (${t.POOL_LOOKUP.detail})` : (t.POOL_CODE || t.POOL);
       const msisdn = (t.PII_FIELDS && t.PII_FIELDS.MSISDN) ? maskMsisdn(t.PII_FIELDS.MSISDN) : '-';
       return [
-        line('CASE_ID', t.CASE_ID),
-        line('Status', t.CASE_STATUS || '-'),
-        line('SLA', t.SLA_STATUS || '-'),
-        line('CUSTOMER_HVC_TIER', t.CUSTOMER_HVC_TIER || '-'),
-        line('Prioritas', prioText),
-        line('Sisa TTR', t.IS_CLOSED ? `TTR ${t.TTR_HOURS.toFixed(2)}j` : formatRemainingTtr(t)),
-        line('Case Create', formatCaseDateTime(t.CASE_CREATION_DATETIME, 'wall')),
-        line('CASE_DUE_DATETIME', formatCaseDateTime(t.CASE_DUE_DATETIME, 'instant')),
-        line('CLOSE_DT', t.CLOSE_DT ? formatCaseDateTime(t.CLOSE_DT, 'wall') : '-'),
-        line('UNIT_NAME', t.UNIT_NAME || '-'),
-        line('POOL', poolDisplay || '-'),
-        line('ID Remedy', t.ID_REMEDY || '-'),
-        line('KIP (CASE_TYPE_3)', t.CASE_TYPE_3 || '-'),
-        line('MSISDN (Masked)', msisdn),
-        line('CASE_NOTES', maskPlainText(t.CASE_NOTES) || '-')
-      ].join('\n');
+        ['CASE_ID', t.CASE_ID],
+        ['Status', t.CASE_STATUS || '-'],
+        ['SLA', t.SLA_STATUS || '-'],
+        ['CUSTOMER_HVC_TIER', t.CUSTOMER_HVC_TIER || '-'],
+        ['Prioritas', prioText],
+        ['Sisa TTR', t.IS_CLOSED ? `TTR ${t.TTR_HOURS.toFixed(2)}j` : formatRemainingTtr(t)],
+        ['Case Create', formatCaseDateTime(t.CASE_CREATION_DATETIME, 'wall')],
+        ['CASE_DUE_DATETIME', formatCaseDateTime(t.CASE_DUE_DATETIME, 'instant')],
+        ['CLOSE_DT', t.CLOSE_DT ? formatCaseDateTime(t.CLOSE_DT, 'wall') : '-'],
+        ['UNIT_NAME', t.UNIT_NAME || '-'],
+        ['POOL', poolDisplay || '-'],
+        ['ID Remedy', t.ID_REMEDY || '-'],
+        ['KIP (CASE_TYPE_3)', t.CASE_TYPE_3 || '-'],
+        ['MSISDN (Masked)', msisdn],
+        ['CASE_NOTES', maskPlainText(t.CASE_NOTES) || '-']
+      ];
+    }
+
+    // Teks detail 1 tiket untuk tombol Copy per kartu (WhatsApp/laporan);
+    // nilai sensitif (MSISDN, CASE_NOTES) selalu tersamarkan.
+    function buildTicketDetailText(t) {
+      return ticketDetailFields(t).map(([label, value]) => `${label.padEnd(18)}: ${value}`).join('\n');
+    }
+
+    // Bersihkan tab & line break di dalam nilai kolom agar tidak mematahkan
+    // baris/kolom saat di-paste ke Excel.
+    function sanitizeTsvCell(value) {
+      return String(value === undefined || value === null ? '' : value).replace(/[\r\n\t]+/g, ' ').trim();
+    }
+
+    const PULSE_TICKET_DETAIL_HEADERS = [
+      'CASE_ID', 'Status', 'SLA', 'CUSTOMER_HVC_TIER', 'Prioritas', 'Sisa TTR', 'Case Create',
+      'CASE_DUE_DATETIME', 'CLOSE_DT', 'UNIT_NAME', 'POOL', 'ID Remedy', 'KIP (CASE_TYPE_3)',
+      'MSISDN (Masked)', 'CASE_NOTES'
+    ];
+
+    // TSV: baris pertama header, satu baris per tiket, sehingga paste ke Excel
+    // langsung tersusun horizontal per kolom.
+    function buildTicketsTsv(list) {
+      const lines = list.map(t => ticketDetailFields(t).map(([, value]) => sanitizeTsvCell(value)).join('\t'));
+      return [PULSE_TICKET_DETAIL_HEADERS.join('\t'), ...lines].join('\n');
     }
 
     // Copy detail seluruh tiket yang sedang tampil (mengikuti filter pencarian modal).
@@ -5520,9 +5544,9 @@
         window.showToast('Tidak ada tiket untuk disalin.', 'info');
         return;
       }
-      const text = list.map(buildTicketDetailText).join('\n\n----------------------------------------\n\n');
+      const text = buildTicketsTsv(list);
       navigator.clipboard?.writeText(text);
-      window.showToast(`Tersalin! ${list.length} detail tiket disalin ke clipboard.`, 'success');
+      window.showToast(`Tersalin! ${list.length} detail tiket disalin ke clipboard (siap paste ke Excel).`, 'success');
     };
 
     // Copy detail 1 kartu tiket berdasarkan indeks pada daftar yang tampil.
