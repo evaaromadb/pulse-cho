@@ -191,6 +191,48 @@
       border-color: #34d399 !important;
     }
 
+    /* Kartu Ringkasan Site pada menu "Report Khusus MKIOS [357]" Mode Terang:
+       latar putih bersih / tint sangat terang, border halus 1px, shadow lembut
+       agar serasi dengan light mode dashboard utama (aksen navy & Telkomsel). */
+    html:not(.dark) main .mkios-site-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 75%) !important;
+      border-color: #cbd5e1 !important;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.07) !important;
+    }
+    html:not(.dark) main .mkios-site-card.accent-orange {
+      background: linear-gradient(135deg, #fffdfb 0%, #fff7ed 55%, #f8fafc 100%) !important;
+      border-color: #fdba74 !important;
+    }
+    html:not(.dark) main .mkios-site-card.accent-blue {
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 55%, #f8fafc 100%) !important;
+      border-color: #93c5fd !important;
+    }
+    html:not(.dark) main .mkios-site-card.accent-emerald {
+      background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 55%, #f8fafc 100%) !important;
+      border-color: #6ee7b7 !important;
+    }
+    /* Tombol "Total" pada kartu Site MKIOS di Mode Terang */
+    html:not(.dark) main .mkios-site-card button[data-mkios-total] {
+      background-color: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    html:not(.dark) main .mkios-site-card.accent-orange button[data-mkios-total] {
+      background-color: #ffedd5 !important;
+      border-color: #fb923c !important;
+      color: #9a3412 !important;
+    }
+    html:not(.dark) main .mkios-site-card.accent-blue button[data-mkios-total] {
+      background-color: #dbeafe !important;
+      border-color: #60a5fa !important;
+      color: #1e40af !important;
+    }
+    html:not(.dark) main .mkios-site-card.accent-emerald button[data-mkios-total] {
+      background-color: #d1fae5 !important;
+      border-color: #34d399 !important;
+      color: #065f46 !important;
+    }
+
     /* Penyesuaian Warna Aksen Angka & Badge di Mode Terang */
     html:not(.dark) main .text-orange-300,
     html:not(.dark) main .text-orange-400 {
@@ -5076,9 +5118,9 @@
     }
 
     function buildMkiosSiteCard(opts) {
-      const { siteKey, title, subtitle, badge, badgeCls, borderCls, gradCls, btnCls, metrics, mom, highlight } = opts;
+      const { siteKey, title, subtitle, badge, badgeCls, borderCls, gradCls, btnCls, accent, metrics, mom, highlight } = opts;
       return `
-        <div class="rounded-2xl ${gradCls} ${borderCls}${highlight ? ' ring-2 ring-amber-400' : ''} p-3.5 sm:p-4 shadow-lg flex flex-col justify-between gap-3">
+        <div class="mkios-site-card accent-${accent} rounded-2xl ${gradCls} ${borderCls}${highlight ? ' ring-2 ring-amber-400' : ''} p-3.5 sm:p-4 shadow-lg flex flex-col justify-between gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div class="flex items-center gap-2">
@@ -5087,7 +5129,7 @@
               </div>
               <p class="text-[11px] text-slate-300 mt-0.5">${subtitle}</p>
             </div>
-            <button data-mkios-site-key="${siteKey}" data-mkios-site-title="${escapeHtmlAttr(title)}" onclick="openMkiosSiteModalFromEl(this)"
+            <button data-mkios-total data-mkios-site-key="${siteKey}" data-mkios-site-title="${escapeHtmlAttr(title)}" onclick="openMkiosSiteModalFromEl(this)"
               class="px-2.5 py-1 rounded-lg ${btnCls} text-xs font-mono font-bold cursor-pointer">
               Total: ${metrics.total.toLocaleString('id-ID')} ↗
             </button>
@@ -5361,7 +5403,7 @@
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
           ${buildMkiosSiteCard({
             siteKey: 'SITE_2', title: 'Site 2 Semarang', subtitle: 'ECARE SEMARANG & CC Semarang',
-            badge: 'SITE 2', badgeCls: 'bg-orange-500 text-white',
+            badge: 'SITE 2', badgeCls: 'bg-orange-500 text-white', accent: 'orange',
             gradCls: 'bg-gradient-to-br from-orange-950/50 via-slate-900 to-slate-900',
             borderCls: 'border-2 border-orange-500/60',
             btnCls: 'bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-200',
@@ -5369,7 +5411,7 @@
           })}
           ${buildMkiosSiteCard({
             siteKey: 'SITE_1', title: 'Site 1 Bandung', subtitle: 'ECARE BANDUNG & CC Bandung',
-            badge: 'SITE 1', badgeCls: 'bg-blue-600 text-white',
+            badge: 'SITE 1', badgeCls: 'bg-blue-600 text-white', accent: 'blue',
             gradCls: 'bg-gradient-to-br from-blue-950/45 via-slate-900 to-slate-900',
             borderCls: 'border border-blue-500/50',
             btnCls: 'bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-200',
@@ -5377,7 +5419,7 @@
           })}
           ${buildMkiosSiteCard({
             siteKey: 'NASIONAL', title: 'Site Nasional', subtitle: 'Gabungan Site 2 Semarang & Site 1 Bandung',
-            badge: 'NASIONAL', badgeCls: 'bg-emerald-600 text-white',
+            badge: 'NASIONAL', badgeCls: 'bg-emerald-600 text-white', accent: 'emerald',
             gradCls: 'bg-gradient-to-br from-emerald-950/35 via-slate-900 to-slate-900',
             borderCls: 'border border-slate-700',
             btnCls: 'bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200',
