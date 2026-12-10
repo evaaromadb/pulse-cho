@@ -233,6 +233,25 @@
       color: #065f46 !important;
     }
 
+    /* Kotak alert "Mendekati Out SLA (< 4 Jam)" di panel Alert Tiket MKIOS [357]:
+       merah alert + teks putih kontras (berlaku di mode terang & gelap).
+       Saat jumlah tiket > 0 dipakai merah lebih pekat (#B91C1C). */
+    main .mkios-alert-near {
+      background-color: #DC2626 !important;
+      border-color: #DC2626 !important;
+    }
+    main .mkios-alert-near.is-active {
+      background-color: #B91C1C !important;
+      border-color: #B91C1C !important;
+    }
+    main .mkios-alert-near:hover {
+      border-color: #FCA5A5 !important;
+    }
+    main .mkios-alert-near,
+    main .mkios-alert-near * {
+      color: #FFFFFF !important;
+    }
+
     /* Penyesuaian Warna Aksen Angka & Badge di Mode Terang */
     html:not(.dark) main .text-orange-300,
     html:not(.dark) main .text-orange-400 {
@@ -5472,10 +5491,10 @@
                 <div class="text-[10px] text-red-200/80 mt-0.5">Tiket Open/In Progress melewati Due Date ↗</div>
               </button>
               <button type="button" data-mkios-alert="NEAR_OSLA" onclick="openMkiosAlertModalFromEl(this)"
-                class="text-left rounded-xl bg-amber-950/45 border border-amber-500/45 p-3 hover:border-amber-400 transition cursor-pointer">
-                <div class="text-[11px] font-bold text-amber-200">Mendekati Out SLA (&lt; 4 Jam)</div>
-                <div class="text-2xl font-extrabold font-mono text-amber-300">${nearOslaCount}</div>
-                <div class="text-[10px] text-amber-200/80 mt-0.5">Perlu tindak lanjut segera ↗</div>
+                class="mkios-alert-near${nearOslaCount > 0 ? ' is-active' : ''} text-left rounded-xl border p-3 transition cursor-pointer">
+                <div class="text-[11px] font-bold">Mendekati Out SLA (&lt; 4 Jam)</div>
+                <div class="text-2xl font-extrabold font-mono">${nearOslaCount}</div>
+                <div class="text-[10px] mt-0.5">Perlu tindak lanjut segera ↗</div>
               </button>
             </div>
             <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
