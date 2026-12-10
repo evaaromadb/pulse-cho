@@ -3897,7 +3897,7 @@
 
     function computeMomComparison(predicateFn) {
       if (!filterDateStart || !filterDateEnd) {
-        return { slDiff: 0, crDiff: 0, ttrDiff: 0 };
+        return { slDiff: 0, crDiff: 0, ttrDiff: 0, totalCurr: 0, totalPrev: 0 };
       }
       const prevStart = new Date(filterDateStart.getFullYear(), filterDateStart.getMonth() - 1, filterDateStart.getDate(), 0, 0, 0);
       const prevEnd = new Date(filterDateEnd.getFullYear(), filterDateEnd.getMonth() - 1, filterDateEnd.getDate(), 23, 59, 59);
@@ -3911,7 +3911,9 @@
       return {
         slDiff: prev.closed > 0 ? curr.slPct - prev.slPct : 0,
         crDiff: prev.crDenom > 0 ? curr.crPct - prev.crPct : 0,
-        ttrDiff: prev.closed > 0 ? curr.avgTtr - prev.avgTtr : 0
+        ttrDiff: prev.closed > 0 ? curr.avgTtr - prev.avgTtr : 0,
+        totalCurr: currList.length,
+        totalPrev: prevList.length
       };
     }
 
@@ -4901,6 +4903,25 @@
             (kipChannelFilter === 'ALL' || t.CHANNEL === kipChannelFilter)
           );
 
+          const deltaTotal = mom.totalCurr - mom.totalPrev;
+          let growthCls = 'text-[9px] font-semibold text-slate-400';
+          let growthHtml = '';
+          if (mom.totalPrev === 0) {
+            if (mom.totalCurr > 0) {
+              growthCls = 'text-[9px] font-bold text-sky-300';
+              growthHtml = 'New';
+            }
+          } else if (deltaTotal === 0) {
+            growthHtml = '0.00%';
+          } else {
+            const up = deltaTotal > 0;
+            const pct = Math.abs(deltaTotal / mom.totalPrev) * 100;
+            // Pada panel Out SLA kenaikan = perburukan (merah), penurunan = perbaikan (hijau).
+            const bad = isOutSla ? up : !up;
+            growthCls = `text-[9px] font-semibold ${bad ? 'text-red-400' : 'text-emerald-400'}`;
+            growthHtml = `${up ? '▲' : '▼'} ${up ? '+' : '-'}${pct.toFixed(2)}%`;
+          }
+
           return `
             <tr class="hover:bg-slate-800/45">
               <td class="py-1.5 px-1.5 font-mono text-slate-400">${idx + 1}</td>
@@ -4908,6 +4929,7 @@
               <td class="py-1.5 px-1.5 text-right font-mono font-bold">
                 <button data-kip="${escapeHtmlAttr(item.kip)}" data-sla="${isOutSla ? 'OSL' : 'ISL'}" data-sub="ALL" onclick="openKipModalFromEl(this)"
                   class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">${item.m.total}</button>
+                ${growthHtml ? `<div class="${growthCls} mt-0.5 whitespace-nowrap">${growthHtml}</div>` : ''}
               </td>
               <td class="py-1.5 px-1.5 text-right font-mono">
                 <button data-kip="${escapeHtmlAttr(item.kip)}" data-sla="${isOutSla ? 'OSL' : 'ISL'}" data-sub="CLOSED" onclick="openKipModalFromEl(this)"
