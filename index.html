@@ -4738,6 +4738,7 @@
           <td class="py-2.5 px-3 text-right font-mono">${tot.slPct >= TARGET_SL ? `Buffer +${tot.bufferIslTickets}` : `Butuh +${tot.neededIslTickets} ISL`}</td>
           <td class="py-2.5 px-3 text-right font-mono ${tot.crPct >= TARGET_CR ? 'text-emerald-400' : 'text-orange-400'}">
             ${tot.crPct.toFixed(2)}% <span class="block text-[10px] font-normal">${totMom.crDiff >= 0 ? '▲ +' : '▼ '}${totMom.crDiff.toFixed(2)}% MoM</span>
+            <span class="block text-[10px] font-normal">${tot.crPct >= TARGET_CR ? 'Target CR ✓' : `Butuh +${tot.neededClosedForCr} Closed`}</span>
           </td>
           <td class="py-2.5 px-3 text-right font-mono text-sky-300">
             ${tot.avgTtr.toFixed(2)}j <span class="block text-[10px] font-normal">${totMom.ttrDiff <= 0 ? '▼ ' : '▲ +'}${totMom.ttrDiff.toFixed(2)}j MoM</span>
@@ -5234,6 +5235,7 @@
             <td class="py-2.5 px-3 text-right font-mono">
               <div class="font-extrabold ${crOk ? 'text-emerald-400' : 'text-orange-400'}">${m.crPct.toFixed(2)}% <span class="text-[10px] text-slate-400">/ ${TARGET_CR.toFixed(2)}%</span></div>
               <div class="text-[10px] ${mom.crDiff >= 0 ? 'text-emerald-300' : 'text-red-300'}">${mom.crDiff >= 0 ? '▲ +' : '▼ '}${mom.crDiff.toFixed(2)}% MoM</div>
+              <div class="fx-formula-box text-[10px] text-slate-400">${crOk ? 'Target CR ✓' : `Butuh +${m.neededClosedForCr} Closed`}</div>
             </td>
             <td class="py-2.5 px-3 text-right font-mono">
               <div class="font-extrabold ${ttrOk ? 'text-sky-300' : 'text-red-400'}">${m.avgTtr.toFixed(2)}j <span class="text-[10px] text-slate-400">/ ≤${TARGET_TTR_HOURS.toFixed(2)}j</span></div>
@@ -5262,6 +5264,7 @@
           <td class="py-2.5 px-3 text-right font-mono">${tot.closed === 0 ? '-' : (tot.slPct >= TARGET_SL ? `Buffer +${tot.bufferIslTickets}` : `Butuh +${tot.neededIslTickets} ISL`)}</td>
           <td class="py-2.5 px-3 text-right font-mono ${tot.crPct >= TARGET_CR ? 'text-emerald-400' : 'text-orange-400'}">
             ${tot.crPct.toFixed(2)}% <span class="block text-[10px] font-normal">${totMom.crDiff >= 0 ? '▲ +' : '▼ '}${totMom.crDiff.toFixed(2)}% MoM</span>
+            <span class="block text-[10px] font-normal">${tot.crPct >= TARGET_CR ? 'Target CR ✓' : `Butuh +${tot.neededClosedForCr} Closed`}</span>
           </td>
           <td class="py-2.5 px-3 text-right font-mono text-sky-300">
             ${tot.avgTtr.toFixed(2)}j <span class="block text-[10px] font-normal">${totMom.ttrDiff <= 0 ? '▼ ' : '▲ +'}${totMom.ttrDiff.toFixed(2)}j MoM</span>
