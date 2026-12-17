@@ -5015,9 +5015,8 @@
           } else {
             const up = deltaTotal > 0;
             const pct = Math.abs(deltaTotal / mom.totalPrev) * 100;
-            // Pada panel Out SLA kenaikan = perburukan (merah), penurunan = perbaikan (hijau).
-            const bad = isOutSla ? up : !up;
-            growthCls = `text-[9px] font-semibold ${bad ? 'text-red-400' : 'text-emerald-400'}`;
+            // Kenaikan volume tiket (▲) = waspada (merah), penurunan (▼) = membaik (hijau), tidak berubah = netral.
+            growthCls = `text-[9px] font-semibold ${up ? 'text-red-400' : 'text-emerald-400'}`;
             growthHtml = `${up ? '▲' : '▼'} ${up ? '+' : '-'}${pct.toFixed(2)}%`;
           }
 
@@ -5349,9 +5348,8 @@
           } else {
             const up = deltaTotal > 0;
             const pct = Math.abs(deltaTotal / mom.totalPrev) * 100;
-            // Pada panel Out SLA kenaikan = perburukan (merah), penurunan = perbaikan (hijau).
-            const bad = isOutSla ? up : !up;
-            growthCls = `text-[9px] font-semibold ${bad ? 'text-red-400' : 'text-emerald-400'}`;
+            // Kenaikan volume tiket (▲) = waspada (merah), penurunan (▼) = membaik (hijau), tidak berubah = netral.
+            growthCls = `text-[9px] font-semibold ${up ? 'text-red-400' : 'text-emerald-400'}`;
             growthHtml = `${up ? '▲' : '▼'} ${up ? '+' : '-'}${pct.toFixed(2)}%`;
           }
 
