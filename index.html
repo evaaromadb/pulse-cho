@@ -2591,6 +2591,22 @@
     const PULSE_DB_NAME = 'PulseChoStorageDB_v1';
     const PULSE_DB_STORE = 'uploaded_rows_store';
     const PULSE_DB_RECORD_KEY = 'active_dataset_v1';
+    const PULSE_DB_SLA_LOCK_KEY = 'sla_lock_v1';
+
+    // =========================================================================
+    // KUNCI/SNAPSHOT EVALUASI SLA PER BATCH UPLOAD (dataset_hash)
+    // -------------------------------------------------------------------------
+    // Satu waktu referensi (slaBatchRefTime) dikunci untuk tiap batch dataset.
+    // Selama sidik jari batch (slaBatchSignature) belum berubah, seluruh evaluasi
+    // SLA & metrik turunan waktu (Open Out SLA, SL%, Closed In SLA, Sisa TTR,
+    // Prioritas, alert near-OSLA) memakai waktu referensi yang SAMA, sehingga
+    // angka tidak berubah hanya karena jam berjalan atau render ulang. Batch
+    // (kunci + waktu referensi) juga disimpan di IndexedDB agar tetap identik
+    // setelah reload dan konsisten dengan drill-down.
+    // =========================================================================
+    let slaBatchSignature = null;
+    let slaBatchRefTime = Date.now();
+    let pendingSlaLock = null;
 
     let pulseCloudLastVersion = null;
     let pulseCloudLastSavedBy = null;
@@ -2945,12 +2961,77 @@
           const tx = db.transaction(PULSE_DB_STORE, 'readwrite');
           const store = tx.objectStore(PULSE_DB_STORE);
           store.delete(PULSE_DB_RECORD_KEY);
+          store.delete(PULSE_DB_SLA_LOCK_KEY);
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
         db.close();
       } catch (err) {
         console.warn('Gagal menghapus data di IndexedDB:', err);
+      }
+    }
+
+    /**
+     * Sidik jari batch dataset (dataset_hash) dari baris mentah.
+     * Gabungan jumlah baris + checksum (FNV-1a) kolom kunci SLA/status/waktu, sehingga
+     * dua file/upload dengan isi sama menghasilkan sidik jari sama (kunci SLA tetap).
+     */
+    function computeSlaBatchSignature(rows) {
+      if (!Array.isArray(rows) || rows.length === 0) return 'empty';
+      let hash = 2166136261;
+      for (let i = 0; i < rows.length; i++) {
+        const raw = rows[i] || {};
+        const fingerprint = String(pickFirstValue(raw, ['CASE_ID', 'CASEID', 'TICKET_ID', 'ID']) ?? '') + '|' +
+          String(pickFirstValue(raw, ['CASE_STATUS', 'STATUS', 'TICKET_STATUS']) ?? '') + '|' +
+          String(pickFirstValue(raw, ['SLA_STATUS', 'SLA', 'STATUS_SLA']) ?? '') + '|' +
+          String(pickFirstValue(raw, ['CASE_DUE_DATETIME', 'DUE_DATE', 'SLA_DUE_DATETIME']) ?? '') + '|' +
+          String(pickFirstValue(raw, ['CLOSE_DT', 'CLOSED_DT', 'CLOSED_DATETIME', 'CLOSE_DATE', 'CLOSED_DATE']) ?? '');
+        for (let j = 0; j < fingerprint.length; j++) {
+          hash ^= fingerprint.charCodeAt(j);
+          hash = Math.imul(hash, 16777619);
+        }
+      }
+      return `${rows.length}:${(hash >>> 0).toString(16)}`;
+    }
+
+    /**
+     * Simpan kunci evaluasi SLA (sidik jari batch + waktu referensi terkunci) ke
+     * IndexedDB, agar evaluasi tetap identik setelah reload & konsisten dengan drill-down.
+     */
+    async function saveSlaLockToDb() {
+      try {
+        const db = await openPulseIndexedDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(PULSE_DB_STORE, 'readwrite');
+          tx.objectStore(PULSE_DB_STORE).put({
+            signature: slaBatchSignature,
+            refTime: slaBatchRefTime,
+            lockedAt: Date.now()
+          }, PULSE_DB_SLA_LOCK_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch (err) {
+        console.warn('Gagal menyimpan kunci SLA ke IndexedDB:', err);
+      }
+    }
+
+    /** Baca kunci evaluasi SLA dari cache IndexedDB (dipakai sebelum ingest berikutnya). */
+    async function loadSlaLockFromDb() {
+      try {
+        const db = await openPulseIndexedDb();
+        const record = await new Promise((resolve, reject) => {
+          const tx = db.transaction(PULSE_DB_STORE, 'readonly');
+          const req = tx.objectStore(PULSE_DB_STORE).get(PULSE_DB_SLA_LOCK_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+        return record;
+      } catch (err) {
+        console.warn('Gagal memuat kunci SLA dari IndexedDB:', err);
+        return null;
       }
     }
 
@@ -3677,14 +3758,17 @@
     }
 
     // =========================================================================
-    // PERHITUNGAN WAKTU BERBASIS JAM BERJALAN (NOW) — RTR / OSLA / PRIORITAS
-    // sisa_jam = (CASE_DUE_DATETIME - now) dalam jam
+    // PERHITUNGAN WAKTU SLA — RTR / OSLA / PRIORITAS (TERKUNCI PER BATCH UPLOAD)
+    // sisa_jam = (CASE_DUE_DATETIME - waktu referensi batch) dalam jam
     // =========================================================================
     function getRemainingHours(ticket) {
       const due = ticket.CASE_DUE_DATETIME;
       if (due instanceof Date && !isNaN(due.getTime())) {
-        // Selisih milidetik (CASE_DUE_DATETIME WIB - waktu saat ini) lalu dikonversi ke jam desimal.
-        const diffMs = due.getTime() - Date.now();
+        // Selisih milidetik (CASE_DUE_DATETIME WIB - waktu referensi batch) lalu dikonversi ke jam desimal.
+        // Memakai slaBatchRefTime (waktu terkunci per batch upload), BUKAN Date.now(), agar
+        // sisa TTR/prioritas/alert tidak berubah hanya karena jam berjalan.
+        const refNow = Number(slaBatchRefTime) || Date.now();
+        const diffMs = due.getTime() - refNow;
         return (diffMs / 1000) / 3600;
       }
       return Number(ticket.REMAINING_SL_HOURS || 0);
@@ -3794,7 +3878,24 @@
 
     function ingestAndFilterData(rows, statsMeta = {}) {
       rawUploadedRows = Array.isArray(rows) ? rows : [];
-      const now = new Date();
+
+      // --- Kunci evaluasi SLA per batch upload (dataset_hash) ---
+      // Sidik jari batch dihitung dari baris mentah. Jika batch sama dengan yang
+      // tersimpan (IndexedDB), waktu referensi SLA lama dipertahankan; jika berbeda
+      // (upload baru / isi data berubah) waktu referensi dikunci ulang ke saat ini.
+      const batchSignature = computeSlaBatchSignature(rawUploadedRows);
+      if (pendingSlaLock && pendingSlaLock.signature === batchSignature) {
+        slaBatchSignature = pendingSlaLock.signature;
+        slaBatchRefTime = Number(pendingSlaLock.refTime) || Date.now();
+      } else if (batchSignature !== slaBatchSignature) {
+        slaBatchSignature = batchSignature;
+        slaBatchRefTime = Date.now();
+      }
+      pendingSlaLock = null;
+
+      // Seluruh evaluasi SLA/metrik waktu memakai waktu referensi terkunci (bukan Date.now()),
+      // sehingga Open Out SLA / SL% / Closed In SLA konsisten selama batch belum berubah.
+      const now = new Date(slaBatchRefTime);
       const twoMonthsAgoStart = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0);
 
       const normalized = [];
@@ -3925,6 +4026,8 @@
       }
 
       updateUploadStatusBadge(skippedUnitCount, statsMeta);
+      // Simpan kunci evaluasi SLA batch ini ke IndexedDB agar tetap identik setelah reload.
+      if (rawUploadedRows.length > 0) saveSlaLockToDb();
       refreshActivePage();
     }
 
@@ -6768,6 +6871,8 @@
 
       // Muat dataset: cloud (TiDB) dulu, cache IndexedDB hanya fallback offline
       const persistedRows = authenticated ? await loadActiveDataset() : null;
+      // Pulihkan kunci evaluasi SLA batch dari cache agar angka tetap identik setelah reload.
+      pendingSlaLock = await loadSlaLockFromDb();
       if (persistedRows && persistedRows.length > 0) {
         ingestAndFilterData(persistedRows);
         window.applyAutoMonthRangeFromData(false);
@@ -6787,6 +6892,8 @@
       if (errBox) errBox.classList.add('hidden');
       try {
         const rows = await loadActiveDataset();
+        // Pulihkan kunci evaluasi SLA batch dari cache agar angka tetap identik setelah login.
+        pendingSlaLock = await loadSlaLockFromDb();
         ingestAndFilterData(rows || []);
         window.applyAutoMonthRangeFromData(false);
       } catch (error) {
