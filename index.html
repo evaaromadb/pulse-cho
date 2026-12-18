@@ -5171,6 +5171,12 @@
     }
 
     // Subset MKIOS dari rentang tanggal aktif (belum difilter site/channel halaman).
+    // PENTING: seluruh subset MKIOS diturunkan dari filteredTickets/allValid2MonthTickets
+    // yang flag SLA-nya (IS_OUT_SLA, REMAINING_SL_HOURS, PRIORITY_LEVEL) sudah dikunci
+    // per batch upload (slaBatchRefTime) oleh ingestAndFilterData. Dengan begitu kartu
+    // Site MKIOS dan tabel Breakdown Unit MKIOS memakai sumber flag SLA yang sama persis,
+    // sehingga angka Open Out SLA / SL% (+MoM) / Closed In SLA identik dan tidak berubah
+    // saat jam berjalan bila dataset belum berubah — termasuk saat drill-down.
     function getMkiosBaseTickets() {
       return filteredTickets.filter(isMkiosTicket);
     }
@@ -5524,6 +5530,9 @@
       const container = document.getElementById('mkios-content');
       if (!container) return;
 
+      // chanBase & pageBase sama-sama turunan getMkiosBaseTickets() → memakai flag SLA
+      // terkuncil milik batch upload aktif (bukan jam berjalan), sehingga kartu Site dan
+      // tabel breakdown unit selalu konsisten tanpa evaluasi ulang berbasis Date.now().
       const chanBase = getMkiosChannelTickets();
       const pageBase = getMkiosTickets();
 
