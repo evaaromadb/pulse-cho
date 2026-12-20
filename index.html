@@ -1487,6 +1487,7 @@
                 <th class="py-2.5 px-3 text-right">Open / InProg</th>
                 <th class="py-2.5 px-3 text-right">Open Out SLA</th>
                 <th class="py-2.5 px-3 text-right">Closed In SLA</th>
+                <th class="py-2.5 px-3 text-right">Closed Out SLA</th>
                 <th class="py-2.5 px-3 text-right">SL% (+MoM)</th>
                 <th class="py-2.5 px-3 text-right">Kebutuhan Tiket SL</th>
                 <th class="py-2.5 px-3 text-right">CR% (+MoM)</th>
@@ -4050,6 +4051,7 @@
       let closed = 0;
       let open = 0;
       let closedInSla = 0;
+      let closedOutSla = 0;
       let openInSla = 0;
       let openOutSla = 0;
       let sumTtrClosed = 0;
@@ -4060,6 +4062,7 @@
           closed++;
           sumTtrClosed += t.TTR_HOURS;
           if (!t.IS_OUT_SLA) closedInSla++;
+          else closedOutSla++;
         } else {
           open++;
           if (!t.IS_OUT_SLA) openInSla++;
@@ -4095,6 +4098,7 @@
         closed,
         open,
         closedInSla,
+        closedOutSla,
         openInSla,
         openOutSla,
         nearOslaOpen,
@@ -4804,6 +4808,9 @@
             <td class="py-2.5 px-3 text-right font-mono font-bold">
               <button data-unit="${escapeHtmlAttr(u.unit)}" data-filter="CLOSED_ISL" onclick="openUnitModalFromEl(this)" class="px-2 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 cursor-pointer">${m.closedInSla}</button>
             </td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold">
+              <button data-unit="${escapeHtmlAttr(u.unit)}" data-filter="CLOSED_OSL" onclick="openUnitModalFromEl(this)" class="px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 cursor-pointer">${m.closedOutSla}</button>
+            </td>
             <td class="py-2.5 px-3 text-right font-mono">
               <div class="font-extrabold ${slOk ? 'text-emerald-400' : 'text-red-400'}">${m.slPct.toFixed(2)}% <span class="text-[10px] text-slate-400">/ ${TARGET_SL.toFixed(2)}%</span></div>
               <div class="text-[10px] ${mom.slDiff >= 0 ? 'text-emerald-300' : 'text-red-300'}">${mom.slDiff >= 0 ? '▲ +' : '▼ '}${mom.slDiff.toFixed(2)}% MoM</div>
@@ -4835,6 +4842,7 @@
           <td class="py-2.5 px-3 text-right font-mono text-amber-300">${tot.open}</td>
           <td class="py-2.5 px-3 text-right font-mono text-red-300">${tot.openOutSla}</td>
           <td class="py-2.5 px-3 text-right font-mono text-sky-300">${tot.closedInSla}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-rose-300">${tot.closedOutSla}</td>
           <td class="py-2.5 px-3 text-right font-mono ${tot.slPct >= TARGET_SL ? 'text-emerald-400' : 'text-red-400'}">
             ${tot.slPct.toFixed(2)}% <span class="block text-[10px] font-normal">${totMom.slDiff >= 0 ? '▲ +' : '▼ '}${totMom.slDiff.toFixed(2)}% MoM</span>
           </td>
@@ -5335,6 +5343,9 @@
             <td class="py-2.5 px-3 text-right font-mono font-bold">
               <button data-mkios-unit="${escapeHtmlAttr(u.unit)}" data-mkios-filter="CLOSED_ISL" onclick="openMkiosUnitModalFromEl(this)" class="px-2 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 cursor-pointer">${m.closedInSla}</button>
             </td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold">
+              <button data-mkios-unit="${escapeHtmlAttr(u.unit)}" data-mkios-filter="CLOSED_OSL" onclick="openMkiosUnitModalFromEl(this)" class="px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 cursor-pointer">${m.closedOutSla}</button>
+            </td>
             <td class="py-2.5 px-3 text-right font-mono">
               <div class="font-extrabold ${slOk ? 'text-emerald-400' : 'text-red-400'}">${m.slPct.toFixed(2)}% <span class="text-[10px] text-slate-400">/ ${TARGET_SL.toFixed(2)}%</span></div>
               <div class="text-[10px] ${mom.slDiff >= 0 ? 'text-emerald-300' : 'text-red-300'}">${mom.slDiff >= 0 ? '▲ +' : '▼ '}${mom.slDiff.toFixed(2)}% MoM</div>
@@ -5366,6 +5377,7 @@
           <td class="py-2.5 px-3 text-right font-mono text-amber-300">${tot.open}</td>
           <td class="py-2.5 px-3 text-right font-mono text-red-300">${tot.openOutSla}</td>
           <td class="py-2.5 px-3 text-right font-mono text-sky-300">${tot.closedInSla}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-rose-300">${tot.closedOutSla}</td>
           <td class="py-2.5 px-3 text-right font-mono ${tot.slPct >= TARGET_SL ? 'text-emerald-400' : 'text-red-400'}">
             ${tot.slPct.toFixed(2)}% <span class="block text-[10px] font-normal">${totMom.slDiff >= 0 ? '▲ +' : '▼ '}${totMom.slDiff.toFixed(2)}% MoM</span>
           </td>
@@ -5380,7 +5392,7 @@
         </tr>
       `;
 
-      const emptyRow = `<tr><td colspan="11" class="py-4 px-3 text-center text-slate-400">Belum ada tiket [357] pada filter ini.</td></tr>`;
+      const emptyRow = `<tr><td colspan="12" class="py-4 px-3 text-center text-slate-400">Belum ada tiket [357] pada filter ini.</td></tr>`;
 
       return `
         <div class="overflow-x-auto rounded-xl border border-slate-800">
@@ -5394,6 +5406,7 @@
                 <th class="py-2.5 px-3 text-right">Open / InProg</th>
                 <th class="py-2.5 px-3 text-right">Open Out SLA</th>
                 <th class="py-2.5 px-3 text-right">Closed In SLA</th>
+                <th class="py-2.5 px-3 text-right">Closed Out SLA</th>
                 <th class="py-2.5 px-3 text-right">SL% (+MoM)</th>
                 <th class="py-2.5 px-3 text-right">Kebutuhan Tiket SL</th>
                 <th class="py-2.5 px-3 text-right">CR% (+MoM)</th>
@@ -6309,6 +6322,7 @@
         if (filter === 'OPEN') return !t.IS_CLOSED;
         if (filter === 'OPEN_OSL') return !t.IS_CLOSED && t.IS_OUT_SLA;
         if (filter === 'CLOSED_ISL') return t.IS_CLOSED && !t.IS_OUT_SLA;
+        if (filter === 'CLOSED_OSL') return t.IS_CLOSED && t.IS_OUT_SLA;
         return true;
       });
       openDrilldownModalWithTickets(`${unit} — ${filter}`, 'Rincian tiket unit', list);
@@ -6394,6 +6408,7 @@
         if (filter === 'OPEN') return !t.IS_CLOSED;
         if (filter === 'OPEN_OSL') return !t.IS_CLOSED && t.IS_OUT_SLA;
         if (filter === 'CLOSED_ISL') return t.IS_CLOSED && !t.IS_OUT_SLA;
+        if (filter === 'CLOSED_OSL') return t.IS_CLOSED && t.IS_OUT_SLA;
         return true;
       });
       openDrilldownModalWithTickets(`MKIOS [357] — ${unit} (${filter})`, 'Rincian tiket unit', list);
